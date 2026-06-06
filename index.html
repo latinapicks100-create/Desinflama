@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Método Desinflama Ya</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+:root {
+  --verde: #2D6A4F;
+  --verde-claro: #40916C;
+  --verde-menta: #74C69D;
+  --beige: #F5F0E8;
+  --beige-oscuro: #EDE8DC;
+  --dorado: #C9A84C;
+  --dorado-claro: #E4C97E;
+  --blanco: #FDFCFA;
+  --texto: #1A2E22;
+  --texto-claro: #4A6558;
+  --sombra: 0 4px 24px rgba(45,106,79,0.12);
+  --radio: 16px;
+}
+
+[data-dark="true"] {
+  --beige: #1A2219;
+  --beige-oscuro: #141C13;
+  --blanco: #1F2B1E;
+  --texto: #E8F0E4;
+  --texto-claro: #9DBF9E;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--beige);
+  color: var(--texto);
+  min-height: 100vh;
+  transition: background 0.3s, color 0.3s;
+  overflow-x: hidden;
+}
+
+/* ---- SPLASH ---- */
+#splash {
+  position: fixed; inset: 0;
+  background: linear-gradient(145deg, var(--verde) 0%, var(--verde-claro) 60%, var(--verde-menta) 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 9999; transition: opacity 0.6s;
+}
+#splash h1 { font-family:'Playfair Display',serif; color:#fff; font-size:2.2rem; text-align:center; line-height:1.2; }
+#splash p { color: rgba(255,255,255,0.85); margin-top:8px; font-size:0.9rem; text-align:center; padding:0 20px; }
+#splash .loader { width:48px; height:48px; border:4px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.8s linear infinite; margin:32px 0 16px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ---- LAYOUT ---- */
+#app { display:none; max-width:480px; margin:0 auto; min-height:100vh; position:relative; }
+
+/* ---- HEADER ---- */
+header {
+  background: linear-gradient(135deg, var(--verde) 0%, var(--verde-claro) 100%);
+  padding: 20px 20px 70px;
+  position: relative; overflow: hidden;
+}
+header::after {
+  content:''; position:absolute; bottom:-1px; left:0; right:0; height:40px;
+  background: var(--beige); border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+.header-top { display:flex; justify-content:space-between; align-items:center; }
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-icon { width:36px; height:36px; background:rgba(255,255,255,0.2); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.logo h2 { font-family:'Playfair Display',serif; color:#fff; font-size:1rem; font-weight:700; line-height:1.1; }
+.logo span { color:rgba(255,255,255,0.75); font-size:0.7rem; display:block; }
+.header-actions { display:flex; gap:8px; }
+.btn-icon { background:rgba(255,255,255,0.18); border:none; color:#fff; width:36px; height:36px; border-radius:50%; cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center; transition:background 0.2s; }
+.btn-icon:hover { background:rgba(255,255,255,0.3); }
+.header-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:18px; }
+.stat-pill { background:rgba(255,255,255,0.15); border-radius:12px; padding:10px 8px; text-align:center; backdrop-filter:blur(8px); }
+.stat-pill .val { color:#fff; font-size:1.4rem; font-weight:700; font-family:'Playfair Display',serif; }
+.stat-pill .lab { color:rgba(255,255,255,0.75); font-size:0.65rem; margin-top:2px; }
+
+/* ---- NAV ---- */
+nav {
+  position: sticky; top:0; z-index:100;
+  background: var(--blanco);
+  border-bottom: 1px solid rgba(45,106,79,0.1);
+  box-shadow: 0 2px 12px rgba(45,106,79,0.08);
+  overflow-x: auto; white-space: nowrap;
+  scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display:none; }
+.nav-inner { display:inline-flex; padding:0 12px; }
+.nav-btn {
+  background:none; border:none; padding:14px 14px 12px;
+  font-family:'DM Sans',sans-serif; font-size:0.78rem; font-weight:500;
+  color: var(--texto-claro); cursor:pointer; white-space:nowrap;
+  border-bottom: 2px solid transparent; transition:all 0.2s;
+}
+.nav-btn.active { color:var(--verde); border-bottom-color:var(--verde); font-weight:600; }
+
+/* ---- PAGES ---- */
+.page { display:none; padding: 20px 16px 100px; animation:fadeIn 0.3s ease; }
+.page.active { display:block; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+/* ---- CARDS ---- */
+.card {
+  background: var(--blanco);
+  border-radius: var(--radio);
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--sombra);
+  border: 1px solid rgba(45,106,79,0.06);
+}
+.card-title { font-family:'Playfair Display',serif; font-size:1.05rem; color:var(--verde); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.card-title .icon { width:28px; height:28px; background:linear-gradient(135deg,var(--verde-menta),var(--verde-claro)); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+
+/* ---- PROGRESS BAR ---- */
+.progress-wrap { margin-bottom:12px; }
+.progress-label { display:flex; justify-content:space-between; font-size:0.75rem; color:var(--texto-claro); margin-bottom:5px; }
+.progress-bar { height:8px; background:var(--beige-oscuro); border-radius:99px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg, var(--verde-menta), var(--verde)); border-radius:99px; transition:width 0.5s ease; }
+
+/* ---- CHECKLIST ---- */
+.checklist { list-style:none; }
+.check-item { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid rgba(45,106,79,0.06); cursor:pointer; transition:opacity 0.2s; }
+.check-item:last-child { border-bottom:none; }
+.check-item.done { opacity:0.55; }
+.check-item.done .check-text { text-decoration:line-through; }
+.check-box {
+  width:22px; height:22px; border-radius:6px;
+  border:2px solid var(--verde-claro); flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  background:transparent; transition:all 0.2s; margin-top:1px;
+}
+.check-item.done .check-box { background:var(--verde); border-color:var(--verde); }
+.check-box::after { content:'✓'; color:#fff; font-size:12px; font-weight:700; opacity:0; transition:opacity 0.2s; }
+.check-item.done .check-box::after { opacity:1; }
+.check-text { font-size:0.88rem; line-height:1.4; }
+.check-group { font-size:0.72rem; font-weight:600; color:var(--verde); text-transform:uppercase; letter-spacing:0.05em; padding:12px 0 4px; }
+
+/* ---- PHASE BADGE ---- */
+.phase-badge {
+  display:inline-flex; align-items:center; gap:6px;
+  background:linear-gradient(135deg,var(--verde),var(--verde-claro));
+  color:#fff; padding:6px 14px; border-radius:99px;
+  font-size:0.78rem; font-weight:600; margin-bottom:14px;
+}
+
+/* ---- BUTTONS ---- */
+.btn {
+  background:linear-gradient(135deg,var(--verde),var(--verde-claro));
+  color:#fff; border:none; padding:12px 24px; border-radius:12px;
+  font-family:'DM Sans',sans-serif; font-size:0.9rem; font-weight:600;
+  cursor:pointer; transition:all 0.2s; display:inline-flex; align-items:center; gap:8px;
+}
+.btn:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(45,106,79,0.3); }
+.btn-outline { background:transparent; border:2px solid var(--verde); color:var(--verde); }
+.btn-sm { padding:8px 16px; font-size:0.8rem; border-radius:10px; }
+.btn-full { width:100%; justify-content:center; }
+.btn-gold { background:linear-gradient(135deg,var(--dorado),var(--dorado-claro)); color:#1A2E22; }
+
+/* ---- TIMER ---- */
+.timer-display {
+  font-family:'Playfair Display',serif;
+  font-size:3rem; color:var(--verde); text-align:center;
+  padding:20px 0 10px; letter-spacing:2px;
+}
+.timer-subs { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:16px; }
+.timer-opt {
+  border:2px solid var(--verde-claro); color:var(--verde); background:transparent;
+  padding:8px 18px; border-radius:99px; font-size:0.85rem; cursor:pointer;
+  transition:all 0.2s; font-family:'DM Sans',sans-serif;
+}
+.timer-opt.active { background:var(--verde); color:#fff; border-color:var(--verde); }
+.timer-ring { position:relative; width:160px; height:160px; margin:0 auto 20px; }
+.timer-ring svg { transform:rotate(-90deg); }
+.timer-ring .time-text { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.timer-ring .time-text span { font-family:'Playfair Display',serif; font-size:1.8rem; color:var(--verde); font-weight:700; }
+.timer-ring .time-text small { font-size:0.7rem; color:var(--texto-claro); }
+
+/* ---- WATER ---- */
+.water-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0; }
+.water-glass {
+  aspect-ratio:0.8; background:var(--beige-oscuro); border-radius:10px;
+  display:flex; align-items:flex-end; overflow:hidden; cursor:pointer;
+  border:2px solid transparent; transition:all 0.2s; position:relative;
+}
+.water-glass.filled { border-color:var(--verde-claro); }
+.water-glass .fill {
+  width:100%; background:linear-gradient(to top,#4fc3f7,#81d4fa);
+  transition:height 0.5s ease; border-radius:0 0 8px 8px;
+}
+.water-glass .icon { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:22px; }
+
+/* ---- SUPPLEMENTS ---- */
+.supp-grid { display:grid; gap:10px; }
+.supp-item {
+  display:flex; align-items:center; gap:12px;
+  background:var(--beige-oscuro); border-radius:12px; padding:12px 14px;
+  cursor:pointer; transition:all 0.2s;
+}
+.supp-item.taken { background:rgba(45,106,79,0.12); }
+.supp-icon { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.supp-info { flex:1; }
+.supp-name { font-weight:600; font-size:0.88rem; }
+.supp-dose { font-size:0.75rem; color:var(--texto-claro); margin-top:2px; }
+.supp-check { width:22px; height:22px; border-radius:50%; border:2px solid var(--verde-claro); display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+.supp-item.taken .supp-check { background:var(--verde); border-color:var(--verde); color:#fff; }
+
+/* ---- STATS ---- */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.stat-card { background:var(--blanco); border-radius:14px; padding:16px; box-shadow:var(--sombra); text-align:center; }
+.stat-val { font-family:'Playfair Display',serif; font-size:2rem; color:var(--verde); font-weight:700; }
+.stat-lab { font-size:0.72rem; color:var(--texto-claro); margin-top:4px; }
+
+/* ---- ACHIEVEMENTS ---- */
+.ach-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.ach-item { background:var(--blanco); border-radius:14px; padding:14px; text-align:center; box-shadow:var(--sombra); transition:all 0.2s; }
+.ach-item.unlocked { background:linear-gradient(135deg,rgba(201,168,76,0.15),rgba(228,201,126,0.2)); border:1px solid var(--dorado-claro); }
+.ach-item.locked { opacity:0.4; filter:grayscale(0.5); }
+.ach-icon { font-size:2rem; margin-bottom:8px; }
+.ach-title { font-size:0.78rem; font-weight:600; color:var(--texto); line-height:1.3; }
+.ach-desc { font-size:0.68rem; color:var(--texto-claro); margin-top:4px; }
+
+/* ---- RECIPES ---- */
+.recipe-tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; scrollbar-width:none; margin-bottom:14px; }
+.recipe-tabs::-webkit-scrollbar { display:none; }
+.rtab { border:2px solid var(--verde-claro); color:var(--verde); background:transparent; padding:7px 14px; border-radius:99px; font-size:0.78rem; cursor:pointer; white-space:nowrap; transition:all 0.2s; font-family:'DM Sans',sans-serif; }
+.rtab.active { background:var(--verde); color:#fff; border-color:var(--verde); }
+.recipe-card { background:var(--blanco); border-radius:var(--radio); padding:16px; margin-bottom:12px; box-shadow:var(--sombra); cursor:pointer; }
+.recipe-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
+.recipe-name { font-family:'Playfair Display',serif; font-size:0.95rem; color:var(--verde); font-weight:600; line-height:1.3; }
+.recipe-macros { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.macro-pill { font-size:0.68rem; padding:3px 8px; border-radius:99px; background:var(--beige-oscuro); color:var(--verde); font-weight:600; }
+.recipe-detail { display:none; margin-top:12px; padding-top:12px; border-top:1px solid rgba(45,106,79,0.1); }
+.recipe-detail.open { display:block; }
+.recipe-detail h5 { font-size:0.78rem; font-weight:600; color:var(--verde); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em; }
+.recipe-detail ul { list-style:disc; padding-left:16px; }
+.recipe-detail li { font-size:0.82rem; color:var(--texto-claro); margin-bottom:3px; }
+
+/* ---- PROGRESS TRACKER ---- */
+.tracker-grid { display:grid; gap:12px; }
+.tracker-row { background:var(--blanco); border-radius:12px; padding:14px; box-shadow:var(--sombra); }
+.tracker-row label { font-size:0.78rem; font-weight:600; color:var(--verde); display:block; margin-bottom:8px; }
+.tracker-row input, .tracker-row select, .tracker-row textarea {
+  width:100%; background:var(--beige-oscuro); border:1.5px solid rgba(45,106,79,0.15);
+  border-radius:10px; padding:10px 12px; font-family:'DM Sans',sans-serif;
+  font-size:0.88rem; color:var(--texto); outline:none; transition:border-color 0.2s;
+}
+.tracker-row input:focus, .tracker-row textarea:focus { border-color:var(--verde); }
+.tracker-row textarea { resize:vertical; min-height:70px; }
+.slider-wrap { display:flex; align-items:center; gap:10px; }
+.slider-wrap input[type=range] { flex:1; accent-color:var(--verde); }
+.slider-val { font-weight:700; color:var(--verde); min-width:28px; text-align:center; }
+.history-entry { background:var(--beige-oscuro); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+.history-entry .date { font-size:0.72rem; color:var(--texto-claro); margin-bottom:4px; }
+.history-entry .metrics { display:flex; gap:12px; flex-wrap:wrap; }
+.history-entry .metric { font-size:0.82rem; }
+
+/* ---- PLANNING ---- */
+.week-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:14px; }
+.day-cell { background:var(--blanco); border-radius:10px; padding:8px 4px; text-align:center; cursor:pointer; box-shadow:var(--sombra); transition:all 0.2s; border:2px solid transparent; }
+.day-cell.today { border-color:var(--verde); }
+.day-cell.done { background:rgba(45,106,79,0.12); }
+.day-cell .day-name { font-size:0.65rem; color:var(--texto-claro); }
+.day-cell .day-num { font-size:1rem; font-weight:700; color:var(--verde); }
+.day-cell .day-dot { width:6px; height:6px; border-radius:50%; margin:3px auto 0; }
+.day-cell.done .day-dot { background:var(--verde); }
+
+/* ---- LIBRARY ---- */
+.lib-grid { display:grid; gap:12px; }
+.lib-item { background:var(--blanco); border-radius:14px; padding:16px; box-shadow:var(--sombra); display:flex; gap:12px; }
+.lib-icon { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+.lib-info { flex:1; }
+.lib-title { font-weight:600; font-size:0.9rem; color:var(--texto); }
+.lib-sub { font-size:0.75rem; color:var(--texto-claro); margin-top:3px; }
+.lib-badge { display:inline-block; font-size:0.65rem; font-weight:600; padding:2px 8px; border-radius:99px; margin-top:6px; }
+
+/* ---- LIBRARY MODAL ---- */
+.lib-modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:600;
+  display:none; align-items:flex-end; justify-content:center;
+}
+.lib-modal-overlay.open { display:flex; }
+.lib-modal {
+  background:var(--blanco); border-radius:28px 28px 0 0;
+  width:100%; max-width:480px; max-height:88vh;
+  display:flex; flex-direction:column;
+  animation:slideUp 0.3s ease;
+}
+.lib-modal-head {
+  padding:20px 20px 0;
+  flex-shrink:0;
+}
+.lib-modal-handle { width:40px; height:4px; background:var(--beige-oscuro); border-radius:99px; margin:0 auto 16px; }
+.lib-modal-icon { font-size:2.5rem; margin-bottom:8px; }
+.lib-modal-title { font-family:'Playfair Display',serif; color:var(--verde); font-size:1.2rem; line-height:1.3; margin-bottom:4px; }
+.lib-modal-badge { display:inline-block; font-size:0.68rem; font-weight:700; padding:3px 10px; border-radius:99px; margin-bottom:12px; }
+.lib-modal-body {
+  overflow-y:auto; padding:0 20px 32px;
+  flex:1;
+  scrollbar-width:thin; scrollbar-color: var(--verde-menta) transparent;
+}
+.lib-modal-body::-webkit-scrollbar { width:4px; }
+.lib-modal-body::-webkit-scrollbar-thumb { background:var(--verde-menta); border-radius:99px; }
+.lib-modal-section { margin-bottom:18px; }
+.lib-modal-section h4 { font-size:0.82rem; font-weight:700; color:var(--verde); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+.lib-modal-section p { font-size:0.86rem; color:var(--texto-claro); line-height:1.6; }
+.lib-modal-section ul { list-style:none; display:grid; gap:6px; }
+.lib-modal-section ul li { font-size:0.84rem; color:var(--texto-claro); display:flex; align-items:flex-start; gap:8px; line-height:1.45; }
+.lib-modal-section ul li::before { content:'→'; color:var(--verde); flex-shrink:0; font-weight:700; }
+.lib-recipe-block { background:var(--beige-oscuro); border-radius:12px; padding:12px 14px; margin-bottom:10px; }
+.lib-recipe-block h5 { font-size:0.84rem; font-weight:700; color:var(--verde); margin-bottom:6px; }
+.lib-recipe-block p { font-size:0.8rem; color:var(--texto-claro); line-height:1.5; }
+.lib-recipe-block .ing { font-size:0.78rem; color:var(--texto-claro); margin-top:4px; font-style:italic; }
+.lib-modal-actions { padding:12px 20px 16px; border-top:1px solid rgba(45,106,79,0.1); flex-shrink:0; display:flex; gap:10px; }
+.lib-close-btn { position:absolute; top:16px; right:16px; background:var(--beige-oscuro); border:none; width:32px; height:32px; border-radius:50%; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--texto-claro); }
+
+
+
+/* ---- BOTTOM NAV ---- */
+.bottom-nav {
+  position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+  width:100%; max-width:480px;
+  background:var(--blanco); border-top:1px solid rgba(45,106,79,0.1);
+  display:flex; z-index:100;
+  box-shadow:0 -4px 20px rgba(45,106,79,0.1);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.bnav-btn {
+  flex:1; background:none; border:none; padding:12px 4px 10px;
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  cursor:pointer; transition:all 0.2s; color:var(--texto-claro);
+}
+.bnav-btn.active { color:var(--verde); }
+.bnav-btn .bnav-icon { font-size:20px; }
+.bnav-btn .bnav-label { font-size:0.58rem; font-weight:500; }
+
+/* ---- TOAST ---- */
+#toast {
+  position:fixed; bottom:80px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--verde); color:#fff; padding:10px 20px; border-radius:99px;
+  font-size:0.85rem; font-weight:500; opacity:0; transition:all 0.3s;
+  z-index:9999; white-space:nowrap; pointer-events:none;
+}
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ---- MODAL ---- */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:500;
+  display:none; align-items:flex-end; justify-content:center;
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:var(--blanco); border-radius:24px 24px 0 0; padding:24px 20px 40px;
+  width:100%; max-width:480px; max-height:85vh; overflow-y:auto;
+  animation:slideUp 0.3s ease;
+}
+@keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+.modal-handle { width:40px; height:4px; background:var(--beige-oscuro); border-radius:99px; margin:0 auto 20px; }
+.modal h3 { font-family:'Playfair Display',serif; color:var(--verde); font-size:1.2rem; margin-bottom:16px; }
+
+/* ---- PILLAR ---- */
+.pillar-tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; scrollbar-width:none; margin-bottom:14px; }
+.pillar-tabs::-webkit-scrollbar { display:none; }
+.ptab { border:2px solid var(--verde-claro); color:var(--verde); background:transparent; padding:7px 14px; border-radius:99px; font-size:0.78rem; cursor:pointer; white-space:nowrap; transition:all 0.2s; font-family:'DM Sans',sans-serif; }
+.ptab.active { background:var(--verde); color:#fff; border-color:var(--verde); }
+.pillar-content { display:none; }
+.pillar-content.active { display:block; }
+
+/* ---- SETUP ---- */
+.setup-screen {
+  position:fixed; inset:0; background:var(--beige); z-index:400;
+  display:none; overflow-y:auto; padding:40px 20px 60px;
+}
+.setup-screen.open { display:block; }
+.setup-step { display:none; }
+.setup-step.active { display:block; }
+.setup-title { font-family:'Playfair Display',serif; font-size:1.6rem; color:var(--verde); margin-bottom:8px; }
+.setup-sub { color:var(--texto-claro); font-size:0.9rem; margin-bottom:28px; line-height:1.5; }
+.input-group { margin-bottom:16px; }
+.input-group label { font-size:0.82rem; font-weight:600; color:var(--verde); display:block; margin-bottom:6px; }
+.input-group input, .input-group select {
+  width:100%; background:var(--blanco); border:2px solid rgba(45,106,79,0.15);
+  border-radius:12px; padding:13px 16px; font-family:'DM Sans',sans-serif;
+  font-size:0.9rem; color:var(--texto); outline:none; transition:border-color 0.2s;
+}
+.input-group input:focus, .input-group select:focus { border-color:var(--verde); }
+.phase-select-grid { display:grid; gap:12px; }
+.phase-opt {
+  background:var(--blanco); border:2px solid rgba(45,106,79,0.15);
+  border-radius:14px; padding:16px; cursor:pointer; transition:all 0.2s;
+}
+.phase-opt.selected { border-color:var(--verde); background:rgba(45,106,79,0.05); }
+.phase-opt h4 { color:var(--verde); font-size:0.95rem; margin-bottom:4px; }
+.phase-opt p { font-size:0.78rem; color:var(--texto-claro); }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div style="font-size:3rem;">🌿</div>
+  <h1>Método<br>Desinflama Ya</h1>
+  <p>Menos inflamación • Más energía • Más salud • Más tú</p>
+  <div class="loader"></div>
+  <p style="font-size:0.8rem;">Cargando tu programa...</p>
+</div>
+
+<!-- SETUP -->
+<div class="setup-screen" id="setupScreen">
+  <div class="setup-step active" id="step1">
+    <div style="font-size:2.5rem;margin-bottom:16px;">👋</div>
+    <div class="setup-title">¡Bienvenida!</div>
+    <div class="setup-sub">Cuéntame un poco sobre ti para personalizar tu experiencia.</div>
+    <div class="input-group"><label>Tu nombre</label><input type="text" id="setupName" placeholder="¿Cómo te llamas?"></div>
+    <div class="input-group"><label>Peso (kg)</label><input type="number" id="setupWeight" placeholder="Ej: 65"></div>
+    <div class="input-group"><label>Edad</label><input type="number" id="setupAge" placeholder="Ej: 42"></div>
+    <button class="btn btn-full" onclick="setupNext()">Continuar →</button>
+  </div>
+  <div class="setup-step" id="step2">
+    <div style="font-size:2.5rem;margin-bottom:16px;">🗓️</div>
+    <div class="setup-title">¿En qué fase estás?</div>
+    <div class="setup-sub">Selecciona la fase que corresponde a donde te encuentras ahora.</div>
+    <div class="phase-select-grid">
+      <div class="phase-opt" onclick="selectPhase(0)" id="phaseOpt0">
+        <h4>🌱 Fase 0 — Desafío 7 Días</h4>
+        <p>Preparación metabólica • 7 días • Ideal para comenzar</p>
+      </div>
+      <div class="phase-opt" onclick="selectPhase(1)" id="phaseOpt1">
+        <h4>🔄 Fase 1 — Reset Antiinflamatorio</h4>
+        <p>Reducir inflamación • 15 días • Días 1-15</p>
+      </div>
+      <div class="phase-opt" onclick="selectPhase(2)" id="phaseOpt2">
+        <h4>⚡ Fase 2 — Reprogramación</h4>
+        <p>Metabolismo eficiente • 15 días • Días 16-30</p>
+      </div>
+      <div class="phase-opt" onclick="selectPhase(3)" id="phaseOpt3">
+        <h4>🏆 Fase 3 — Consolidación</h4>
+        <p>Resultados a largo plazo • 15 días • Días 31-45</p>
+      </div>
+    </div>
+    <br>
+    <button class="btn btn-full" onclick="setupFinish()">¡Comenzar mi programa!</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon">🌿</div>
+        <div>
+          <h2>Desinflama Ya</h2>
+          <span id="headerSub">Método completo</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-icon" onclick="toggleDark()" title="Modo oscuro">🌙</button>
+        <button class="btn-icon" onclick="showSetup()" title="Configurar">⚙️</button>
+      </div>
+    </div>
+    <div class="header-stats" style="margin-top:16px;">
+      <div class="stat-pill"><div class="val" id="hDia">1</div><div class="lab">Día</div></div>
+      <div class="stat-pill"><div class="val" id="hRacha">0🔥</div><div class="lab">Racha</div></div>
+      <div class="stat-pill"><div class="val" id="hPct">0%</div><div class="lab">Progreso</div></div>
+    </div>
+  </header>
+
+  <nav>
+    <div class="nav-inner">
+      <button class="nav-btn active" onclick="showPage('dashboard',this)">🏠 Inicio</button>
+      <button class="nav-btn" onclick="showPage('fase',this)">📋 Mi Fase</button>
+      <button class="nav-btn" onclick="showPage('ayuno',this)">⏱ Ayuno</button>
+      <button class="nav-btn" onclick="showPage('hidratacion',this)">💧 Agua</button>
+      <button class="nav-btn" onclick="showPage('suplementos',this)">💊 Suplementos</button>
+      <button class="nav-btn" onclick="showPage('recetas',this)">🍽 Recetas</button>
+      <button class="nav-btn" onclick="showPage('progreso',this)">📊 Progreso</button>
+      <button class="nav-btn" onclick="showPage('logros',this)">🏆 Logros</button>
+      <button class="nav-btn" onclick="showPage('biblioteca',this)">📚 Biblioteca</button>
+    </div>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div style="padding:4px 0 16px;">
+      <div style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--verde);" id="greeting">¡Buenos días! 👋</div>
+      <div style="font-size:0.82rem;color:var(--texto-claro);margin-top:4px;" id="dashSub">Hoy es un gran día para tu salud</div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title"><div class="icon">🎯</div> Mi Progreso Hoy</div>
+      <div class="progress-wrap">
+        <div class="progress-label"><span>Hábitos completados</span><span id="habitsPct">0%</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="habitsBar" style="width:0%"></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+        <div style="background:var(--beige-oscuro);border-radius:10px;padding:12px;text-align:center;">
+          <div style="font-size:1.4rem;font-weight:700;color:var(--verde);" id="dashAgua">0</div>
+          <div style="font-size:0.72rem;color:var(--texto-claro);">Vasos de agua</div>
+        </div>
+        <div style="background:var(--beige-oscuro);border-radius:10px;padding:12px;text-align:center;">
+          <div style="font-size:1.4rem;font-weight:700;color:var(--verde);" id="dashAyuno">0h</div>
+          <div style="font-size:0.72rem;color:var(--texto-claro);">Ayuno activo</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="icon">📊</div> Métricas del Día</div>
+      <div style="display:grid;gap:10px;">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:5px;"><span>⚡ Energía</span><span id="dispEnergia" style="color:var(--verde);font-weight:600;">-</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="barEnergia" style="width:0%;background:linear-gradient(90deg,#ffd54f,#ffb300)"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:5px;"><span>🌡 Inflamación</span><span id="dispInflam" style="color:var(--verde);font-weight:600;">-</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="barInflam" style="width:0%;background:linear-gradient(90deg,var(--verde-menta),var(--verde))"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:5px;"><span>😴 Sueño</span><span id="dispSueno" style="color:var(--verde);font-weight:600;">-</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="barSueno" style="width:0%;background:linear-gradient(90deg,#80cbc4,#26a69a)"></div></div>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-outline" style="margin-top:12px;" onclick="showPage('progreso',null)">Registrar métricas →</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="icon">📋</div> Checklist Rápido</div>
+      <ul class="checklist" id="quickCheck"></ul>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,var(--verde),var(--verde-claro));color:#fff;">
+      <div style="font-family:'Playfair Display',serif;font-size:0.95rem;opacity:0.9;margin-bottom:6px;">💬 Motivación del día</div>
+      <div style="font-size:0.9rem;line-height:1.5;" id="motivQuote">"Cada vaso de agua, cada té, cada decisión consciente es una semilla que estás plantando en tu salud."</div>
+      <div style="font-size:0.75rem;opacity:0.7;margin-top:8px;">— Guilherme Moscat</div>
+    </div>
+  </div>
+
+  <!-- FASE -->
+  <div class="page" id="page-fase">
+    <div id="faseContent"></div>
+  </div>
+
+  <!-- AYUNO -->
+  <div class="page" id="page-ayuno">
+    <div class="card">
+      <div class="card-title"><div class="icon">⏱</div> Módulo de Ayuno</div>
+      <div class="timer-subs">
+        <button class="timer-opt active" onclick="setFasting(12,this)">12h</button>
+        <button class="timer-opt" onclick="setFasting(14,this)">14h</button>
+        <button class="timer-opt" onclick="setFasting(16,this)">16h</button>
+        <button class="timer-opt" onclick="setFasting(18,this)">18h</button>
+      </div>
+      <div class="timer-ring">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="70" fill="none" stroke="var(--beige-oscuro)" stroke-width="10"/>
+          <circle cx="80" cy="80" r="70" fill="none" stroke="url(#timerGrad)" stroke-width="10" stroke-linecap="round"
+            stroke-dasharray="439.82" id="timerCircle" stroke-dashoffset="439.82"/>
+          <defs>
+            <linearGradient id="timerGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#74C69D"/>
+              <stop offset="100%" stop-color="#2D6A4F"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="time-text">
+          <span id="timerDisplay">00:00:00</span>
+          <small id="timerStatus">Listo</small>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn" id="timerBtn" onclick="toggleTimer()">▶ Iniciar ayuno</button>
+        <button class="btn btn-outline btn-sm" onclick="resetTimer()">↺ Reiniciar</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">📜</div> Durante el ayuno está permitido</div>
+      <ul class="checklist">
+        <li class="check-item"><div class="check-box" style="background:var(--verde);"><span style="color:#fff;font-size:10px;">✓</span></div><span class="check-text">💧 Agua (preferiblemente tibia o con sal del Himalaya)</span></li>
+        <li class="check-item"><div class="check-box" style="background:var(--verde);"><span style="color:#fff;font-size:10px;">✓</span></div><span class="check-text">🍵 Infusiones sin azúcar (hibisco, romero, manzanilla)</span></li>
+        <li class="check-item"><div class="check-box" style="background:var(--verde);"><span style="color:#fff;font-size:10px;">✓</span></div><span class="check-text">☕ Café solo (sin azúcar, leche ni edulcorantes)</span></li>
+        <li class="check-item"><div class="check-box" style="background:var(--verde);"><span style="color:#fff;font-size:10px;">✓</span></div><span class="check-text">🍎 Vinagre de manzana diluido en agua</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">📅</div> Historial de ayunos</div>
+      <div id="fastingHistory"><div style="font-size:0.85rem;color:var(--texto-claro);">No hay registros todavía.</div></div>
+    </div>
+  </div>
+
+  <!-- HIDRATACIÓN -->
+  <div class="page" id="page-hidratacion">
+    <div class="card">
+      <div class="card-title"><div class="icon">💧</div> Mi hidratación hoy</div>
+      <div style="text-align:center;margin:10px 0 16px;">
+        <div style="font-family:'Playfair Display',serif;font-size:2.5rem;color:var(--verde);" id="waterCount">0</div>
+        <div style="font-size:0.85rem;color:var(--texto-claro);">de <span id="waterGoal">8</span> vasos</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" style="height:12px;"><div class="progress-fill" id="waterBar" style="width:0%;background:linear-gradient(90deg,#81d4fa,#0288d1)"></div></div>
+      </div>
+      <div class="water-grid" id="waterGrid"></div>
+      <div style="margin-top:8px;">
+        <button class="btn btn-sm" onclick="addWater()">+ Agregar vaso</button>
+        <button class="btn btn-sm btn-outline" style="margin-left:8px;" onclick="removeWater()">– Quitar</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">🧮</div> Calculadora de hidratación</div>
+      <div style="font-size:0.85rem;color:var(--texto-claro);margin-bottom:12px;">Peso × 35 ml = tu objetivo diario</div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <input type="number" id="weightCalc" placeholder="Tu peso (kg)" style="flex:1;background:var(--beige-oscuro);border:1.5px solid rgba(45,106,79,0.2);border-radius:10px;padding:10px 12px;font-size:0.88rem;color:var(--texto);outline:none;">
+        <button class="btn btn-sm" onclick="calcWater()">Calcular</button>
+      </div>
+      <div id="waterCalcResult" style="margin-top:12px;font-size:0.88rem;color:var(--verde);font-weight:600;"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">💡</div> Consejos de hidratación</div>
+      <ul style="list-style:none;display:grid;gap:8px;">
+        <li style="font-size:0.85rem;display:flex;gap:8px;align-items:flex-start;"><span>🌅</span><span>Al despertar: 2 vasos de agua (500ml) para activar el metabolismo</span></li>
+        <li style="font-size:0.85rem;display:flex;gap:8px;align-items:flex-start;"><span>⏰</span><span>Bebe un vaso 30 min antes de cada comida</span></li>
+        <li style="font-size:0.85rem;display:flex;gap:8px;align-items:flex-start;"><span>🧂</span><span>Añade una pizca de sal integral para mejorar la absorción</span></li>
+        <li style="font-size:0.85rem;display:flex;gap:8px;align-items:flex-start;"><span>🍵</span><span>Las infusiones cuentan hacia tu objetivo de hidratación</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- SUPLEMENTOS -->
+  <div class="page" id="page-suplementos">
+    <div class="card">
+      <div class="card-title"><div class="icon">💊</div> Suplementación diaria</div>
+      <div class="supp-grid" id="suppGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">📅</div> Historial de suplementación</div>
+      <div id="suppHistory"><div style="font-size:0.85rem;color:var(--texto-claro);">Sin registros todavía.</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">🫀</div> Suplementos para Hígado Graso</div>
+      <div style="font-size:0.85rem;line-height:1.8;color:var(--texto-claro);">
+        <div style="display:grid;gap:8px;">
+          <div style="background:var(--beige-oscuro);border-radius:10px;padding:10px 12px;">
+            <strong style="color:var(--verde);">Ácido Alfa Lipoico</strong><br>
+            <span>600 mg/día — antioxidante que protege el hígado</span>
+          </div>
+          <div style="background:var(--beige-oscuro);border-radius:10px;padding:10px 12px;">
+            <strong style="color:var(--verde);">NAC (N-Acetilcisteína)</strong><br>
+            <span>600 mg/día — aumenta el glutatión, antioxidante clave</span>
+          </div>
+          <div style="background:var(--beige-oscuro);border-radius:10px;padding:10px 12px;">
+            <strong style="color:var(--verde);">Vitamina E</strong><br>
+            <span>400 UI/día — protege las células hepáticas</span>
+          </div>
+          <div style="background:var(--beige-oscuro);border-radius:10px;padding:10px 12px;">
+            <strong style="color:var(--verde);">Silimarina (Cardo Mariano)</strong><br>
+            <span>500 mg/día — regenera las células hepáticas</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">🌿</div> Infusión de la Fase 1</div>
+      <div style="font-size:0.85rem;line-height:1.6;color:var(--texto-claro);">
+        <strong style="color:var(--verde);">Ingredientes:</strong><br>
+        ½ c/s flor de hibisco · 500ml agua · 2 hojas de laurel · 1 puñado de romero · 5 clavos de olor<br><br>
+        <strong style="color:var(--verde);">Preparación:</strong><br>
+        Hervir agua, apagar, añadir ingredientes, tapar 5-10 min, colar. Beber a lo largo del día.
+      </div>
+    </div>
+  </div>
+
+  <!-- RECETAS -->
+  <div class="page" id="page-recetas">
+    <div class="recipe-tabs" id="recipeTabs"></div>
+    <div id="recipeList"></div>
+  </div>
+
+  <!-- PROGRESO -->
+  <div class="page" id="page-progreso">
+    <div class="card">
+      <div class="card-title"><div class="icon">📊</div> Registrar hoy</div>
+      <div class="tracker-grid">
+        <div class="tracker-row">
+          <label>⚖️ Peso (kg)</label>
+          <input type="number" id="trackWeight" placeholder="Ej: 65.5" step="0.1">
+        </div>
+        <div class="tracker-row">
+          <label>📏 Cintura (cm)</label>
+          <input type="number" id="trackWaist" placeholder="Ej: 82">
+        </div>
+        <div class="tracker-row">
+          <label>⚡ Nivel de energía (1-10)</label>
+          <div class="slider-wrap">
+            <input type="range" id="trackEnergy" min="1" max="10" value="5" oninput="updateSlider('trackEnergy','trackEnergyVal')">
+            <div class="slider-val" id="trackEnergyVal">5</div>
+          </div>
+        </div>
+        <div class="tracker-row">
+          <label>🌡 Inflamación percibida (1-10)</label>
+          <div class="slider-wrap">
+            <input type="range" id="trackInflam" min="1" max="10" value="5" oninput="updateSlider('trackInflam','trackInflamVal')">
+            <div class="slider-val" id="trackInflamVal">5</div>
+          </div>
+        </div>
+        <div class="tracker-row">
+          <label>😴 Calidad del sueño (1-10)</label>
+          <div class="slider-wrap">
+            <input type="range" id="trackSleep" min="1" max="10" value="5" oninput="updateSlider('trackSleep','trackSleepVal')">
+            <div class="slider-val" id="trackSleepVal">5</div>
+          </div>
+        </div>
+        <div class="tracker-row">
+          <label>😊 Estado de ánimo (1-10)</label>
+          <div class="slider-wrap">
+            <input type="range" id="trackMood" min="1" max="10" value="5" oninput="updateSlider('trackMood','trackMoodVal')">
+            <div class="slider-val" id="trackMoodVal">5</div>
+          </div>
+        </div>
+        <div class="tracker-row">
+          <label>📝 Notas personales</label>
+          <textarea id="trackNotes" placeholder="¿Cómo te sientes hoy?"></textarea>
+        </div>
+      </div>
+      <button class="btn btn-full" style="margin-top:4px;" onclick="saveProgress()">💾 Guardar registro</button>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">📈</div> Historial</div>
+      <div id="progressHistory"><div style="font-size:0.85rem;color:var(--texto-claro);">Sin registros todavía.</div></div>
+    </div>
+  </div>
+
+  <!-- LOGROS -->
+  <div class="page" id="page-logros">
+    <div class="card">
+      <div class="card-title"><div class="icon">🏆</div> Mis logros</div>
+      <div class="ach-grid" id="achGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">🔥</div> Estadísticas globales</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-val" id="statDias">0</div><div class="stat-lab">Días totales</div></div>
+        <div class="stat-card"><div class="stat-val" id="statRacha">0🔥</div><div class="stat-lab">Racha actual</div></div>
+        <div class="stat-card"><div class="stat-val" id="statAgua">0</div><div class="stat-lab">Vasos de agua hoy</div></div>
+        <div class="stat-card"><div class="stat-val" id="statSupp">0%</div><div class="stat-lab">Suplementación</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BIBLIOTECA -->
+  <div class="page" id="page-biblioteca">
+    <div class="card">
+      <div class="card-title"><div class="icon">📚</div> Biblioteca de recursos</div>
+      <div class="lib-grid" id="libGrid"></div>
+    </div>
+  </div>
+
+
+<!-- LIBRARY MODAL -->
+<div class="lib-modal-overlay" id="libModal">
+  <div class="lib-modal" style="position:relative;">
+    <button class="lib-close-btn" onclick="closeLibModal()">✕</button>
+    <div class="lib-modal-head">
+      <div class="lib-modal-handle"></div>
+      <div class="lib-modal-icon" id="libModalIcon">📚</div>
+      <div class="lib-modal-title" id="libModalTitle">Título</div>
+      <span class="lib-modal-badge" id="libModalBadge">BADGE</span>
+    </div>
+    <div class="lib-modal-body" id="libModalBody"></div>
+    <div class="lib-modal-actions">
+      <button class="btn btn-full btn-outline" onclick="closeLibModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<div id="toast"></div>
+
+<script>
+// ==================== DATA ====================
+const QUOTES = [
+  '"Cada vaso de agua, cada té, cada decisión consciente es una semilla que estás plantando en tu salud." — Guilherme Moscat',
+  '"Tu cuerpo es sabio. Cuando le das descanso, alimentos reales y amor, él responde con energía, ligereza y equilibrio." — Guilherme Moscat',
+  '"Que tu medicina sea tu alimento, y que tu alimento sea tu medicina." — Hipócrates',
+  '"El ayuno es un descanso para el cuerpo. Al practicarlo, permitimos que el organismo se regenere." — Guilherme Moscat',
+  '"La constancia diaria es más importante que la perfección. Cada pequeña acción positiva suma." — Método Desinflama Ya',
+  '"No estás sola, estamos contigo en esta jornada. ¡Desinflamar tu cuerpo es el primer paso para una vida más plena!" — Guilherme Moscat',
+];
+
+const SUPPLEMENTS = [
+  { id:'magnesio', name:'Magnesio', dose:'Glicinato/bisglicinato – antes de dormir', icon:'🔵', color:'#e3f2fd' },
+  { id:'creatina', name:'Creatina', dose:'3g por la mañana con agua', icon:'💪', color:'#f3e5f5' },
+  { id:'glutamina', name:'L-Glutamina', dose:'5g en ayunas', icon:'🟢', color:'#e8f5e9' },
+  { id:'b12', name:'Vitamina B12', dose:'Complejo B – con el desayuno', icon:'⭐', color:'#fff8e1' },
+  { id:'d3', name:'Vitamina D3+K2', dose:'Con una comida que tenga grasa', icon:'☀️', color:'#fff3e0' },
+  { id:'omega3', name:'Omega-3', dose:'1500mg EPA+DHA diarios', icon:'🐟', color:'#e0f7fa' },
+];
+
+const ACHIEVEMENTS = [
+  { id:'d7', title:'7 días seguidos', desc:'Racha de 7 días completados', icon:'🌱', need:7, type:'racha' },
+  { id:'d15', title:'15 días seguidos', desc:'Racha de 15 días completados', icon:'🌿', need:15, type:'racha' },
+  { id:'d30', title:'30 días seguidos', desc:'Racha de 30 días completados', icon:'🌳', need:30, type:'racha' },
+  { id:'agua7', title:'Hidratación perfecta', desc:'7 días alcanzando el objetivo de agua', icon:'💧', need:7, type:'agua' },
+  { id:'ayuno10', title:'Maestro del ayuno', desc:'10 ayunos completados', icon:'⏱', need:10, type:'ayuno' },
+  { id:'supp7', title:'Suplementación perfecta', desc:'7 días tomando todos los suplementos', icon:'💊', need:7, type:'supp' },
+  { id:'f0', title:'Fase 0 completada', desc:'Desafío 7 días completado', icon:'🏅', need:1, type:'fase0' },
+  { id:'f1', title:'Fase 1 completada', desc:'Reset antiinflamatorio completado', icon:'🥈', need:1, type:'fase1' },
+  { id:'f3', title:'Programa completo', desc:'Las 3 fases completadas', icon:'🏆', need:1, type:'fase3' },
+];
+
+const RECIPES = {
+  'Desayuno':[ 
+    { name:'Arepa Alta en Proteína', emoji:'🫓', prot:28, carb:35, fat:12, ing:['2 arepas de maíz precocido','200g pollo desmenuzado','2 huevos revueltos','½ aguacate','Sal integral al gusto'], prep:'Prepara las arepas, rellena con pollo, huevo y aguacate. Sazona con sal integral y aceite de oliva.' },
+    { name:'Batido Proteico Antiinflamatorio', emoji:'🥤', prot:32, carb:18, fat:8, ing:['1 scoop whey protein vainilla','1 taza leche vegetal','½ taza frutos rojos','1 c/s chía','½ c/s cúrcuma','Pizca pimienta negra'], prep:'Licuar todos los ingredientes hasta obtener consistencia cremosa. Consumir inmediatamente.' },
+    { name:'Huevos con Espinaca y Aguacate', emoji:'🥑', prot:24, carb:8, fat:18, ing:['3 huevos','1 puñado espinaca','½ aguacate','1 c/s aceite de oliva','Sal y pimienta'], prep:'Saltear espinaca en aceite de oliva. Añadir huevos revueltos. Servir con aguacate en rodajas.' },
+  ],
+  'Almuerzo':[
+    { name:'Bowl Venezolano Proteico', emoji:'🍲', prot:35, carb:42, fat:14, ing:['200g pollo a la plancha','½ taza caraotas negras','½ taza arroz integral','Ensalada mixta','1 c/s aceite de oliva','Limón'], prep:'Prepara el arroz integral. Cocina el pollo con especias naturales. Sirve con caraotas y ensalada.' },
+    { name:'Pabellón Saludable', emoji:'🍛', prot:38, carb:48, fat:10, ing:['200g carne molida magra','½ taza caraotas negras','½ taza arroz integral','1 plátano maduro al horno','Vegetales asados'], prep:'Prepara carne con ajo y cebolla. Cocina caraotas y arroz. Hornea el plátano sin aceite.' },
+    { name:'Ensalada de Quinoa con Pollo', emoji:'🥗', prot:32, carb:38, fat:12, ing:['½ taza quinoa cocida','180g pechuga de pollo','Pepino, tomate, cebolla morada','Aderezo de limón y oliva'], prep:'Mezclar quinoa con vegetales. Añadir pollo a la plancha en trozos. Aderezar con limón y aceite de oliva.' },
+  ],
+  'Cena':[
+    { name:'Salmón con Vegetales al Vapor', emoji:'🐟', prot:36, carb:15, fat:18, ing:['200g filete de salmón','Brócoli, zucchini, zanahoria','1 c/s aceite de oliva','Limón, ajo, sal integral'], prep:'Cocinar salmón al horno 180°C por 20 min. Preparar vegetales al vapor. Aderezar con limón y aceite.' },
+    { name:'Crema de Calabaza con Pollo', emoji:'🍜', prot:28, carb:25, fat:10, ing:['300g calabaza','180g pechuga desmenuzada','Jengibre, cúrcuma','1 c/s aceite de coco'], prep:'Cocinar calabaza con especias. Procesar hasta obtener crema. Añadir pollo desmenuzado.' },
+  ],
+  'Snacks':[
+    { name:'Reina Pepiada Saludable', emoji:'🥙', prot:22, carb:30, fat:14, ing:['1 arepa pequeña','100g pollo desmenuzado','¼ aguacate','Cilantro fresco'], prep:'Mezclar pollo con aguacate machacado y cilantro. Rellenar arepa.' },
+    { name:'Cachapa Balanceada', emoji:'🌽', prot:18, carb:32, fat:8, ing:['½ taza harina de maíz','1 huevo','100ml leche vegetal','Queso blanco light'], prep:'Mezclar harina con huevo y leche. Cocinar en sartén antiadherente. Servir con queso.' },
+    { name:'Gomitas de Papaya', emoji:'🍬', prot:2, carb:12, fat:0, ing:['Semillas secas de papaya trituradas','250ml jugo de piña natural','5g agar-agar','Jugo de ½ limón'], prep:'Hervir jugo con agar-agar. Añadir semillas y limón. Verter en moldes y refrigerar 2h.' },
+  ],
+  'Jugos Detox':[
+    { name:'Jugo Turbo Hepático', emoji:'🟢', prot:3, carb:18, fat:1, ing:['1 hoja col rizada','½ pepino','1 manzana verde','1 tallo apio','1 c/s chía hidratada','Jugo de 1 limón'], prep:'Pasar por extractor de jugos o licuar con agua. Consumir inmediatamente.' },
+    { name:'Agua de Berenjena Detox', emoji:'🍆', prot:1, carb:6, fat:0, ing:['½ litro agua','½ berenjena en rodajas','5 hojas de menta'], prep:'Colocar la berenjena y menta en agua. Dejar reposar toda la noche. Consumir durante el día.' },
+    { name:'Jugo de Remolacha y Zanahoria', emoji:'🔴', prot:2, carb:22, fat:0, ing:['1 remolacha','2 zanahorias','1 manzana verde','1 trozo de jengibre'], prep:'Lavar, pelar y cortar. Pasar por extractor de jugos.' },
+  ],
+  'Hígado & Detox':[
+    { name:'Programa EGM — Berenjena y Naranja', emoji:'🍊', prot:2, carb:16, fat:0, ing:['½ berenjena en rodajas sin piel','1 naranja exprimida','Té de cola de caballo (en lugar de agua)','Miel al gusto'], prep:'Exprimir la naranja. Licuar con la berenjena y el té de cola de caballo. Colar y servir con cubitos de hielo. Programa EGM para desintoxicación hepática.' },
+    { name:'Té Potente para el Hígado y Vesícula', emoji:'🌿', prot:0, carb:2, fat:0, ing:['1 c/s diente de león seco','1 c/s cardo mariano','1 trozo raíz de cúrcuma fresca (2 cm)','500 ml de agua'], prep:'Hervir 500 ml de agua. Agregar ingredientes y hervir 5-10 min. Reposar 5 min tapado. Colar. Tomar en ayunas durante 10-15 días seguidos.' },
+    { name:'Shot Matinal Hígado — Cúrcuma y Limón', emoji:'🟡', prot:1, carb:4, fat:1, ing:['150 ml agua tibia','½ c/t cúrcuma en polvo','Jugo de ½ limón','Pizca de pimienta negra'], prep:'Mezclar todos los ingredientes. Tomar en ayunas durante 15 días. Reduce la inflamación hepática.' },
+    { name:'Jugo EGM — Pepino y Menta (Hígado)', emoji:'🥒', prot:1, carb:8, fat:0, ing:['1 pepino','1 rama de apio','1 manzana verde','½ limón','1 c/t menta fresca','Agua filtrada'], prep:'Lavar y cortar los ingredientes. Licuar con agua filtrada hasta obtener mezcla homogénea. Tomar en ayunas.' },
+    { name:'Jugo EGM — Limón y Pepino con Col', emoji:'🟩', prot:1, carb:7, fat:0, ing:['1 limón (jugo)','1 pepino mediano','1 hoja de col','3 cm jengibre pelado','250 ml agua'], prep:'Exprimir el limón. Licuar todo en batidora. Colar y consumir en ayunas. Excelente para desintoxicar el hígado.' },
+    { name:'Té Verde, Remolacha y Zanahoria', emoji:'🍵', prot:1, carb:14, fat:0, ing:['200 ml té verde sin azúcar','½ remolacha cruda','½ zanahoria cruda','½ limón','2 cm jengibre'], prep:'Preparar el té verde. Licuar todos los ingredientes juntos. Consumir inmediatamente antes de que oxide.' },
+    { name:'Diente de León y Jengibre (Hígado)', emoji:'🌻', prot:0, carb:3, fat:0, ing:['1 c/t diente de león','1 trozo pequeño jengibre','4 hojas de menta','250 ml agua'], prep:'Hervir 10 minutos. Colar. Beber caliente 20 min antes del almuerzo durante 10 días consecutivos.' },
+    { name:'Café Negro y Leche de Coco Detox', emoji:'☕', prot:1, carb:5, fat:6, ing:['50 ml café negro (sin azúcar)','3 c/s leche de coco en 150 ml agua','1 c/t canela molida','1 c/t cúrcuma en polvo','2 cubitos de hielo'], prep:'Licuar todos los ingredientes. Servir frío. Ayuda a mejorar el perfil lipídico hepático.' },
+    { name:'Infusión Hojas de Mango y Guayaba', emoji:'🥭', prot:0, carb:2, fat:0, ing:['2 hojas de mango','2 hojas de guayaba','2 hojas de papaya (secas)','1 litro de agua'], prep:'Hervir el agua. Dejar las hojas en infusión durante 1 hora. Colar y consumir. Rica en vitaminas y antioxidantes para el sistema digestivo.' },
+  ],
+  'Antiinflamatorios':[
+    { name:'Piña, Cúrcuma y Jengibre', emoji:'🍍', prot:2, carb:20, fat:1, ing:['2 rodajas piña fresca','1 c/t cúrcuma en polvo','1 trozo jengibre fresco (2 cm)','200 ml agua de coco'], prep:'Licuar todos los ingredientes hasta mezcla homogénea. Consumir en ayunas o como refresco. Potente antiinflamatorio natural.' },
+    { name:'Naranja, Zanahoria y Jengibre', emoji:'🥕', prot:2, carb:24, fat:0, ing:['Jugo de 2 naranjas','2 zanahorias medianas peladas','1 trozo jengibre fresco (2 cm)','100 ml agua'], prep:'Exprimir las naranjas. Licuar con zanahoria, jengibre y agua. Colar si se desea. Consumir por la mañana.' },
+    { name:'Té Verde, Piña, Limón y Manzana Verde', emoji:'🍵', prot:1, carb:16, fat:0, ing:['1 litro agua','2 bolsitas té verde','2 cm jengibre','1 c/s cúrcuma','Jugo ½ limón','½ vaso piña en trozos','½ manzana verde en rodajas','Menta al gusto'], prep:'Calentar agua 80-90°C. Infusionar té 5 min, añadir jengibre y cúrcuma 5 min más. Colar, añadir limón, piña y manzana. Servir tibio o frío.' },
+    { name:'Romero, Canela, Hinojo y Menta', emoji:'🌿', prot:0, carb:3, fat:0, ing:['1 litro agua','1 c/t romero fresco','1 c/t menta','1 c/t semillas de hinojo','1 palo canela','Jugo ½ limón'], prep:'Calentar agua 80-90°C. Infusionar 10 min tapado. Colar, añadir limón. Endulzar con miel si se desea. Propiedades digestivas y antiinflamatorias.' },
+    { name:'Pepino, Cúrcuma y Limón Verde', emoji:'🥬', prot:2, carb:14, fat:0, ing:['1 pepino','1 zanahoria','1 manzana','1 c/t cúrcuma','Jugo 1 limón','5 hojas menta','Albahaca fresca','Hojas de orégano','2 hojas col rizada'], prep:'Pelar y cortar pepino, zanahoria y manzana. Licuar todo junto con la cúrcuma y limón. Diluir con agua si queda muy espeso.' },
+    { name:'Té Canela, Guayaba, Limón y Pepino', emoji:'🍋', prot:0, carb:5, fat:0, ing:['1 rama canela','5 hojas guayaba frescas o secas','½ limón en rodajas','3 rodajas pepino fresco','500 ml agua'], prep:'Hervir agua con canela y guayaba 5 min. Retirar del fuego, añadir limón y pepino. Tapar 10 min. Colar. Consumir tibio o frío 2 veces al día.' },
+    { name:'Clavo, Laurel, Jamaica, Canela y Limón', emoji:'🌺', prot:0, carb:4, fat:0, ing:['3 clavos de olor','2 hojas de laurel','1 c/s flores de Jamaica','1 rama de canela','½ limón en rodajas','1 litro agua'], prep:'Hervir el agua. Añadir clavos, laurel, Jamaica y canela. Fuego lento 5 min. Retirar, añadir limón, tapar 10 min. Colar. Consumir 2-3 veces al día.' },
+  ],
+  'Intestino & Digestión':[
+    { name:'Apio, Col, Manzana, Limón y Chía', emoji:'🥦', prot:2, carb:18, fat:3, ing:['2 tallos de apio','2 hojas de col','1 manzana verde','Jugo 1 limón','1 c/s semillas de chía','200 ml agua'], prep:'Hidratar la chía 1 hora antes. Licuar todos los ingredientes con la chía hidratada. Consumir en ayunas 30 min antes del desayuno durante 15 días.' },
+    { name:'Col, Limón y Manzana Verde', emoji:'🥬', prot:1, carb:14, fat:0, ing:['2 hojas de col','Jugo 1 limón','1 manzana verde sin semillas','200 ml agua'], prep:'Licuar todo hasta mezcla homogénea. Consumir en ayunas. Ayuda a desintoxicar el sistema digestivo y fortalecer el sistema inmunológico.' },
+    { name:'Espinacas, Perejil, Limón y Apio', emoji:'🌱', prot:2, carb:12, fat:0, ing:['1½ taza agua filtrada','1 puñado espinacas','1 pera','1 manzana','3 tallos apio','Jugo 1 limón','½ ramita perejil'], prep:'Licuar el agua con espinacas, pera, manzana y apio. Exprimir el limón. Añadir el perejil y mezclar. Consumir fresco.' },
+    { name:'Té Potente para Limpiar el Intestino', emoji:'🫖', prot:0, carb:2, fat:0, ing:['1 c/s jengibre fresco rallado','1 c/s menta seca','1 c/t cúrcuma en polvo','500 ml agua'], prep:'Hervir el agua. Agregar todos los ingredientes, fuego lento 5-10 min. Reposar 5 min tapado. Colar. Tomar en ayunas durante 7-10 días.' },
+    { name:'Col Rizada, Remolacha y Linaza', emoji:'🔴', prot:3, carb:20, fat:2, ing:['4 hojas col rizada','½ remolacha mediana','2 ciruelas sin hueso','1 c/t linaza dorada','Agua al gusto'], prep:'Lavar y cortar todos los ingredientes. Licuar hasta mezcla homogénea. Colar si se desea.' },
+    { name:'Yogur Probiótico con Chía y Papaya', emoji:'🍑', prot:8, carb:22, fat:4, ing:['1 envase yogur natural sin azúcar','1 c/s semillas de chía','½ taza papaya picada'], prep:'Mezclar el yogur con la chía y la papaya. Dejar reposar 10 minutos antes de consumir. Excelente para equilibrar la flora intestinal.' },
+  ],
+  'Energía & Circulación':[
+    { name:'Remolacha, Manzana y Jengibre', emoji:'💪', prot:2, carb:22, fat:0, ing:['1 remolacha pequeña pelada','1 manzana sin semillas','2 cm jengibre fresco','200 ml agua o agua de coco'], prep:'Pelar y cortar remolacha y manzana. Licuar todo hasta jugo suave. Colar si se prefiere. Los nitratos de la remolacha mejoran la circulación y aportan energía.' },
+    { name:'Remolacha, Granada y Espinaca', emoji:'💎', prot:3, carb:24, fat:0, ing:['1 remolacha pelada en trozos','Jugo 1 granada','1 puñado espinacas frescas','200 ml agua'], prep:'Licuar hasta textura homogénea. Beber por la mañana para aprovechar sus beneficios energizantes e inmunológicos.' },
+    { name:'Sandía, Menta y Jengibre', emoji:'🍉', prot:1, carb:18, fat:0, ing:['2 rodajas grandes sandía sin semillas','5 hojas menta fresca','2 cm jengibre fresco','100 ml agua'], prep:'Licuar todos los ingredientes. Servir frío. Altamente hidratante. El licopeno y citrulina de la sandía mejoran la circulación.' },
+    { name:'Piña, Hibisco y Menta Detox', emoji:'🌺', prot:1, carb:20, fat:0, ing:['2 rodajas piña fresca','1 hoja col rizada','Jugo ½ limón','5 hojas menta','250 ml té de hibisco frío'], prep:'Preparar y enfriar el té de hibisco. Licuar todos los ingredientes. Colar si se desea. Consumir al instante.' },
+    { name:'Remolacha y Guaraná Energizante', emoji:'⚡', prot:1, carb:16, fat:0, ing:['½ remolacha','½ c/s guaraná en polvo','200 ml agua','3 hojas menta','1 trozo pequeño jengibre'], prep:'Licuar todos los ingredientes hasta mezcla homogénea. Colar y beber inmediatamente. Añadir hielo y miel opcional.' },
+    { name:'Jugo Tónico Cerebral (Zanahoria-Remolacha)', emoji:'🧠', prot:2, carb:26, fat:0, ing:['3 rodajas piña','2 hojas de col','Jugo de limón','½ pepino sin piel','Jengibre rallado','Agua de coco'], prep:'Licuar todos los ingredientes hasta mezcla homogénea. Colar y beber 3 veces al día sin mezclar con comidas.' },
+  ],
+  'Nervios & Sueño':[
+    { name:'Leche Dorada (Cúrcuma y Canela)', emoji:'🌙', prot:2, carb:8, fat:4, ing:['200 ml leche vegetal','½ c/t cúrcuma','Pizca de canela'], prep:'Calentar la leche vegetal con la cúrcuma y canela. Consumir antes de dormir. Excelente para reducir inflamación y mejorar el sueño.' },
+    { name:'Lechuga, Maracuyá y Melisa', emoji:'😴', prot:2, carb:14, fat:0, ing:['4 hojas grandes de lechuga','Pulpa 1 maracuyá','200 ml agua','1 c/t melisa fresca o seca'], prep:'Licuar la lechuga con el maracuyá y el agua. Añadir la melisa y licuar nuevamente. Colar si se desea. Perfecto para calmar los nervios.' },
+    { name:'Manzanilla con Menta y Pepino', emoji:'🍵', prot:0, carb:4, fat:0, ing:['1 c/s flores de manzanilla','5 hojas menta fresca','Rodajas de pepino','500 ml agua'], prep:'Hervir agua con manzanilla y menta. Tapar 10 min. Colar, enfriar y añadir rodajas de pepino. Servir frío.' },
+    { name:'Té de Manzanilla y Valeriana', emoji:'🌸', prot:0, carb:2, fat:0, ing:['1 c/t manzanilla','1 c/t valeriana','300 ml agua','Miel al gusto'], prep:'Hervir el agua con manzanilla y valeriana. Colar. Endulzar con miel. Beber 30 minutos antes de dormir.' },
+    { name:'Shot de Maracuyá y Miel (Noche)', emoji:'🌟', prot:1, carb:12, fat:0, ing:['50 ml jugo maracuyá fresco','1 c/t miel'], prep:'Mezclar el jugo de maracuyá con la miel. Consumir antes de acostarse. Favorece la relajación y el sueño reparador.' },
+    { name:'Té de Lavanda Relajante', emoji:'💜', prot:0, carb:2, fat:0, ing:['1 c/t flores de lavanda','250 ml agua'], prep:'Hervir el agua. Añadir las flores de lavanda. Infusionar 5 min. Colar y beber tibio. Reduce el cortisol y favorece el descanso.' },
+  ],
+  'Reducir Insulina':[
+    { name:'Shot de Vinagre de Manzana', emoji:'🍎', prot:0, carb:2, fat:0, ing:['1 c/s vinagre de manzana orgánico','200 ml agua'], prep:'Mezclar y beber antes de las comidas principales. Ayuda a reducir los picos de insulina y mejora la sensibilidad.' },
+    { name:'Jugo Verde con Limón (Insulina)', emoji:'🥦', prot:2, carb:8, fat:0, ing:['2 hojas col rizada','1 pepino','½ limón','200 ml agua'], prep:'Licuar todo. Colar. Consumir en ayunas. Ayuda a controlar los niveles de insulina y reduce la inflamación.' },
+    { name:'Té de Hibisco y Limón', emoji:'🌺', prot:0, carb:3, fat:0, ing:['1 c/t hibisco seco','500 ml agua','Jugo ½ limón'], prep:'Hervir el agua. Añadir el hibisco. Reposar 10 min. Añadir jugo de limón antes de beber. Tomar 2 veces al día.' },
+    { name:'Té de Diente de León (Metabolismo)', emoji:'🌼', prot:0, carb:2, fat:0, ing:['1 c/s hojas secas diente de león','300 ml agua'], prep:'Hervir el agua con el diente de león. Reposar 10 min. Colar. Beber 2 veces al día. Mejora la función hepática y el metabolismo.' },
+  ],
+};
+
+const LIBRARY_ITEMS = [
+  { title:'Fase 0 – Desafío 7 Días', sub:'Protocolo de desbloqueo metabólico', icon:'🌱', bg:'#e8f5e9', badge:'FASE 0', badgeColor:'#2D6A4F' },
+  { title:'Fase 1 – Reset Antiinflamatorio', sub:'15 días para despertar tu salud', icon:'🔄', bg:'#e3f2fd', badge:'FASE 1', badgeColor:'#1565c0' },
+  { title:'Fase 2 – Reprogramación', sub:'Nociones de nutrición y ayuno 16h', icon:'⚡', bg:'#fff3e0', badge:'FASE 2', badgeColor:'#e65100' },
+  { title:'Fase 3 – Consolidación Metabólica', sub:'Ayuno alternado y estilo de vida', icon:'🏆', bg:'#f3e5f5', badge:'FASE 3', badgeColor:'#6a1b9a' },
+  { title:'Hígado Graso – Guía Completa', sub:'Tratamientos naturales de desintoxicación', icon:'💚', bg:'#e8f5e9', badge:'BONUS', badgeColor:'#2D6A4F' },
+  { title:'Los Mejores Alimentos para el Ayuno', sub:'Qué comer antes, durante y después', icon:'🥗', bg:'#f9fbe7', badge:'BONUS', badgeColor:'#558b2f' },
+  { title:'Alimentos Amigos de las Mujeres', sub:'Fitoestrógenos, calcio y antiinflamatorios', icon:'🌸', bg:'#fce4ec', badge:'BONUS', badgeColor:'#880e4f' },
+  { title:'Hidro y Geoterapia', sub:'Baños y emplastos naturales', icon:'🌿', bg:'#e0f7fa', badge:'BONUS', badgeColor:'#00695c' },
+  { title:'Macronutrientes – Guía Práctica', sub:'Cómo armar el plato ideal', icon:'🍽', bg:'#fff8e1', badge:'CLASE 3', badgeColor:'#f57f17' },
+  { title:'Infusión de la Fase 1', sub:'Receta del té antiinflamatorio', icon:'🍵', bg:'#e8f5e9', badge:'CLASE 5', badgeColor:'#2D6A4F' },
+  { title:'La Farmacia Casera — Jugos Potentes', sub:'Antiinflamatorios, hígado, intestino, energía, sueño', icon:'🧪', bg:'#e8f5e9', badge:'FARMACIA', badgeColor:'#2D6A4F' },
+  { title:'Programa EGM — Eliminación de Grasas Malas', sub:'Protocolo de desintoxicación hepática con jugos', icon:'🫙', bg:'#fff3e0', badge:'EGM', badgeColor:'#e65100' },
+  { title:'Esteatosis Hepática — Tratamientos Naturales', sub:'Jugos, shots y suplementos para el hígado graso', icon:'💚', bg:'#f1f8e9', badge:'HÍGADO', badgeColor:'#33691e' },
+  { title:'Ayuno Intermitente — Guía Completa', sub:'Protocolos 12/12, 16/8, 18/6 y cómo romper el ayuno', icon:'⏰', bg:'#ede7f6', badge:'AYUNO', badgeColor:'#4a148c' },
+];
+
+// FASE CHECKLISTS
+const FASE_DATA = {
+  0: {
+    name:'Fase 0 — Desafío 7 Días', days:7, color:'#2D6A4F',
+    objetivo:'Preparar el cuerpo para la transformación metabólica. Desbloquear el metabolismo y limpiar el organismo.',
+    sections:[
+      { title:'🌅 Al despertar', items:['Agua de linaza (1c/s en 250ml, remojada la noche anterior)','Psyllium opcional en agua'] },
+      { title:'🍳 Desayuno metabólico', items:['Proteína + grasas saludables (huevos + aguacate)','Café metabólico (café + canela + anís + laurel + aceite de coco)'] },
+      { title:'🌿 Media mañana', items:['Infusión digestiva (menta + romero o manzanilla)'] },
+      { title:'🥗 Pre-almuerzo', items:['Vinagre de manzana (1c/s en agua, 15 min antes)'] },
+      { title:'🍽 Almuerzo', items:['Proteína','Vegetales','Grasas saludables','Carbohidrato permitido (arroz integral, quinoa)'] },
+      { title:'🕓 Tarde', items:['Jugo turbo hepático O Leche de sésamo'] },
+      { title:'🍫 Antojo dulce (opcional)', items:['Yogur natural + whey + chía + coco O Frutos secos O Chocolate amargo 75%'] },
+      { title:'🌙 Antes de cenar', items:['Gomitas de papaya (1-2 unidades)'] },
+      { title:'🍛 Cena', items:['Proteína','Vegetales','Grasas saludables'] },
+      { title:'😴 Antes de dormir', items:['Agua de clavo (10-15 clavos en 500ml)','Limón en agua tibia (opcional)'] },
+      { title:'✅ Reglas diarias', items:['Mínimo 2 litros de agua','Ayuno de 12 horas','Sin alcohol','Sin frituras','Sin ultraprocesados','Sin dulces refinados'] },
+    ]
+  },
+  1: {
+    name:'Fase 1 — Reset Antiinflamatorio', days:15, color:'#1565c0',
+    objetivo:'Reducir inflamación, regular insulina, activar lipólisis y preparar el metabolismo.',
+    sections:[
+      { title:'🌅 Mañana (en ayunas)', items:['500-700ml agua al despertar','Agua con limón (opcional)','Infusión activadora (hibisco + romero + canela + clavo)'] },
+      { title:'🍳 Romper el ayuno (9:00)', items:['Proteínas + grasas buenas: huevos, yogur con chía, whey','Carbohidratos solo de bajo IG (frutos rojos, manzana verde)'] },
+      { title:'🌿 Media mañana', items:['Continuar la infusión antiinflamatoria'] },
+      { title:'🥗 Pre-almuerzo (12:00)', items:['1 vaso de agua con 1c/s vinagre de manzana'] },
+      { title:'🍽 Almuerzo (13:00)', items:['3 comidas principales sin picoteos','Proteínas (pollo, pescado, huevos, tofu)','Vegetales abundantes','Grasas buenas (aceite de oliva, aguacate)','Carbohidratos naturales moderados (batata, quinoa, frijoles)'] },
+      { title:'🌙 Cena', items:['Proteínas + grasas buenas + vegetales','Evitar carbohidratos refinados','Terminar 2-3h antes de dormir','Infusión relajante de manzanilla (obligatoria)'] },
+      { title:'✅ Reglas diarias', items:['Ayuno 12-14h','Beber 35ml de agua por kg de peso','Sin carbohidratos refinados','Tomar infusión activadora todos los días','Garantizar sueño de calidad'] },
+    ]
+  },
+  2: {
+    name:'Fase 2 — Reprogramación del Cuerpo', days:15, color:'#e65100',
+    objetivo:'Convertir el metabolismo en una máquina eficiente. Potenciar quema de grasa y equilibrio metabólico.',
+    sections:[
+      { title:'🌅 Mañana', items:['Agua con pizca de sal integral al despertar','Repetir antes de hacer ejercicio'] },
+      { title:'⏱ Ayuno intermitente', items:['Lun, Mié, Vie: 16 horas de ayuno','Mar, Jue, Sáb: 14 horas de ayuno','Domingo: descanso (8-12 horas)'] },
+      { title:'🍳 Ruptura del ayuno', items:['Siempre con huevos, proteínas y grasas saludables','Romper correctamente con proteínas de calidad'] },
+      { title:'🥤 Bebidas detox', items:['Agua de berenjena (3 veces/semana: lun, mié, vie)','Té detox diario: cola de caballo + diente de león','Jugo verde (1 vez/semana)'] },
+      { title:'🍎 Vinagre de manzana', items:['3 veces/semana, 15min antes almuerzo','½ c/s de vinagre orgánico'] },
+      { title:'🍽 Alimentación', items:['Mantener ayuno y alimentación consciente','Aumentar carbohidratos complejos: quinoa, arroz integral, papa, calabaza','Evitar ultraprocesados y azúcares refinados'] },
+      { title:'✅ Reglas diarias', items:['Mantener los principios de la Fase 1','Escuchar al cuerpo durante el ayuno','Sin picoteos entre comidas','Actividad física diaria'] },
+    ]
+  },
+  3: {
+    name:'Fase 3 — Consolidación Metabólica', days:15, color:'#6a1b9a',
+    objetivo:'Mantener resultados a largo plazo. Hacer del ayuno y la alimentación real un estilo de vida.',
+    sections:[
+      { title:'⏱ Ayuno alternado (semana tipo)', items:['Lunes: 12h','Martes: 16h','Miércoles: 14h','Jueves: 12h','Viernes: 18h','Sábado: 16h','Domingo: 12h'] },
+      { title:'🌅 Rutina diaria', items:['Al despertar: agua con pizca de sal','Romper ayuno con proteínas y grasas saludables','Antes del almuerzo: 1 c/t de psyllium en ½ vaso de agua','Mínimo 2 litros de agua/día'] },
+      { title:'🍵 Infusiones recomendadas', items:['Té verde (3 veces/semana) – acelera metabolismo','Té de menta (2 veces/semana) – calma digestión'] },
+      { title:'🏃 Actividad física', items:['Caminar 30-40 minutos diarios','Entrenamiento de fuerza / musculación','Sin músculo el metabolismo se vuelve más lento'] },
+      { title:'✅ Objetivos finales', items:['Mantener insulina entre 6-8','Mantener el cuerpo desinflamado','Hacer del ayuno y comida real un estilo de vida','Nunca volver a los hábitos anteriores'] },
+    ]
+  }
+};
+
+// ==================== STATE ====================
+let state = {
+  name:'', weight:65, currentPhase:1, programStart: new Date().toDateString(),
+  dayChecks:{}, waterToday:0, waterGoal:8,
+  supplements:{}, fastingLog:[],
+  progressLog:[], dark:false, streak:0,
+  timerRunning:false, timerStart:null, timerGoal:12, timerElapsed:0,
+  fastingCount:0, suppDays:0, waterPerfectDays:0,
+};
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('desinflamaYa');
+    if(s) { const p = JSON.parse(s); Object.assign(state, p); }
+  } catch(e){}
+}
+function saveState() {
+  try { localStorage.setItem('desinflamaYa',JSON.stringify(state)); } catch(e){}
+}
+
+// ==================== SETUP ====================
+let selectedPhase = 1;
+function showSetup() {
+  document.getElementById('setupScreen').classList.add('open');
+  document.getElementById('step1').classList.add('active');
+  document.getElementById('step2').classList.remove('active');
+  document.getElementById('setupName').value = state.name||'';
+  document.getElementById('setupWeight').value = state.weight||'';
+}
+function setupNext() {
+  const n = document.getElementById('setupName').value.trim();
+  const w = parseFloat(document.getElementById('setupWeight').value);
+  if(!n){showToast('Por favor ingresa tu nombre');return;}
+  state.name = n;
+  if(w>0){ state.weight=w; state.waterGoal=Math.round(w*35/250); }
+  document.getElementById('step1').classList.remove('active');
+  document.getElementById('step2').classList.add('active');
+}
+function selectPhase(p) {
+  selectedPhase = p;
+  document.querySelectorAll('.phase-opt').forEach((el,i)=>{
+    el.classList.toggle('selected', i===p);
+  });
+}
+function setupFinish() {
+  state.currentPhase = selectedPhase;
+  state.programStart = new Date().toDateString();
+  document.getElementById('setupScreen').classList.remove('open');
+  saveState(); renderAll(); showToast('¡Bienvenida al programa! 🌿');
+}
+
+// ==================== UI ====================
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const pg = document.getElementById('page-'+name);
+  if(pg) pg.classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(name==='fase') renderFase();
+  if(name==='recetas') renderRecipes();
+  if(name==='logros') renderAchievements();
+  if(name==='biblioteca') renderLibrary();
+  if(name==='suplementos') renderSupplements();
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+function toggleDark() {
+  state.dark = !state.dark;
+  document.documentElement.setAttribute('data-dark', state.dark?'true':'false');
+  saveState();
+}
+
+// ==================== DASHBOARD ====================
+function renderDashboard() {
+  const now = new Date();
+  const h = now.getHours();
+  let greet = '¡Buenos días';
+  if(h>=12&&h<18) greet='¡Buenas tardes';
+  if(h>=18) greet='¡Buenas noches';
+  const el = document.getElementById('greeting');
+  if(el) el.textContent = (state.name?`${greet}, ${state.name}! 👋`:`${greet}! 👋`);
+  document.getElementById('hDia').textContent = getDayNumber();
+  document.getElementById('hRacha').textContent = state.streak+'🔥';
+  const pct = getDayProgress();
+  document.getElementById('hPct').textContent = pct+'%';
+  document.getElementById('habitsPct').textContent = pct+'%';
+  document.getElementById('habitsBar').style.width = pct+'%';
+  document.getElementById('dashAgua').textContent = state.waterToday;
+  document.getElementById('headerSub').textContent = 'Fase '+state.currentPhase+' · Día '+getDayNumber();
+  // metrics from last log
+  const last = state.progressLog[state.progressLog.length-1];
+  if(last && last.date===new Date().toDateString()) {
+    ['Energia','Inflam','Sueno'].forEach(k=>{
+      const kl = k.toLowerCase();
+      const val = last[kl]||5;
+      document.getElementById('disp'+k).textContent = val+'/10';
+      document.getElementById('bar'+k).style.width = (val*10)+'%';
+    });
+  }
+  // quick check
+  renderQuickCheck();
+  // quote
+  const q = document.getElementById('motivQuote');
+  if(q) q.textContent = QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  // ayuno
+  if(state.timerRunning && state.timerStart) {
+    const elapsed = (Date.now() - state.timerStart)/3600000;
+    document.getElementById('dashAyuno').textContent = elapsed.toFixed(1)+'h';
+  }
+}
+function getDayNumber() {
+  const start = new Date(state.programStart);
+  const now = new Date();
+  const diff = Math.floor((now-start)/(1000*60*60*24))+1;
+  return Math.max(1,diff);
+}
+function getDayProgress() {
+  const key = new Date().toDateString();
+  const checks = state.dayChecks[key]||{};
+  const fase = FASE_DATA[state.currentPhase]||FASE_DATA[1];
+  let total=0, done=0;
+  fase.sections.forEach(s=>{ s.items.forEach(item=>{ total++; if(checks[item]) done++; }); });
+  return total>0?Math.round(done/total*100):0;
+}
+function renderQuickCheck() {
+  const key = new Date().toDateString();
+  const checks = state.dayChecks[key]||{};
+  const fase = FASE_DATA[state.currentPhase]||FASE_DATA[1];
+  const ul = document.getElementById('quickCheck');
+  if(!ul) return;
+  ul.innerHTML='';
+  let count=0;
+  for(const sec of fase.sections) {
+    for(const item of sec.items) {
+      if(count>=6) break;
+      const li = document.createElement('li');
+      li.className = 'check-item'+(checks[item]?' done':'');
+      li.innerHTML = `<div class="check-box"></div><span class="check-text">${item}</span>`;
+      li.onclick = ()=>toggleCheck(item, li, key);
+      ul.appendChild(li); count++;
+    }
+    if(count>=6) break;
+  }
+}
+
+// ==================== FASE ====================
+function renderFase() {
+  const fase = FASE_DATA[state.currentPhase]||FASE_DATA[1];
+  const key = new Date().toDateString();
+  const checks = state.dayChecks[key]||{};
+  const cont = document.getElementById('faseContent');
+  let html = `
+    <div class="phase-badge" style="background:linear-gradient(135deg,${fase.color},${fase.color}cc)">📋 ${fase.name}</div>
+    <div class="card">
+      <div style="font-size:0.85rem;color:var(--texto-claro);line-height:1.5;margin-bottom:12px;">${fase.objetivo}</div>
+      <div style="display:flex;gap:10px;">
+        <div style="background:var(--beige-oscuro);border-radius:10px;padding:10px;flex:1;text-align:center;">
+          <div style="font-weight:700;color:var(--verde);font-size:1.2rem;">${fase.days}</div>
+          <div style="font-size:0.7rem;color:var(--texto-claro);">Días totales</div>
+        </div>
+        <div style="background:var(--beige-oscuro);border-radius:10px;padding:10px;flex:1;text-align:center;">
+          <div style="font-weight:700;color:var(--verde);font-size:1.2rem;">${getDayProgress()}%</div>
+          <div style="font-size:0.7rem;color:var(--texto-claro);">Hoy</div>
+        </div>
+      </div>
+    </div>
+  `;
+  fase.sections.forEach(sec=>{
+    html+=`<div class="card"><div class="check-group">${sec.title}</div><ul class="checklist">`;
+    sec.items.forEach(item=>{
+      const done = checks[item]?'done':'';
+      html+=`<li class="check-item ${done}" onclick="toggleCheckFase('${encodeURIComponent(item)}')">
+        <div class="check-box"></div>
+        <span class="check-text">${item}</span>
+      </li>`;
+    });
+    html+='</ul></div>';
+  });
+  cont.innerHTML = html;
+}
+function toggleCheckFase(encodedItem) {
+  const item = decodeURIComponent(encodedItem);
+  toggleCheckItem(item);
+  renderFase(); renderDashboard();
+}
+function toggleCheck(item, li, key) {
+  if(!state.dayChecks[key]) state.dayChecks[key]={};
+  state.dayChecks[key][item] = !state.dayChecks[key][item];
+  li.classList.toggle('done');
+  checkStreak(); saveState(); renderDashboard();
+}
+function toggleCheckItem(item) {
+  const key = new Date().toDateString();
+  if(!state.dayChecks[key]) state.dayChecks[key]={};
+  state.dayChecks[key][item] = !state.dayChecks[key][item];
+  checkStreak(); saveState();
+}
+
+// ==================== TIMER ====================
+let timerInterval = null;
+function setFasting(h, btn) {
+  state.timerGoal = h;
+  document.querySelectorAll('.timer-opt').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  if(!state.timerRunning) {
+    document.getElementById('timerDisplay').textContent = h+':00:00';
+    document.getElementById('timerStatus').textContent = 'Objetivo: '+h+'h';
+  }
+}
+function toggleTimer() {
+  if(state.timerRunning) {
+    clearInterval(timerInterval);
+    state.timerRunning = false;
+    const dur = (Date.now()-state.timerStart)/3600000;
+    state.fastingLog.push({ date:new Date().toLocaleDateString('es'), hours:dur.toFixed(1) });
+    state.fastingCount++;
+    document.getElementById('timerBtn').textContent = '▶ Iniciar ayuno';
+    document.getElementById('timerStatus').textContent = 'Completado ✓';
+    showToast('¡Ayuno completado! '+dur.toFixed(1)+'h 🏆');
+    saveState(); checkAchievements();
+  } else {
+    state.timerRunning = true;
+    state.timerStart = Date.now();
+    document.getElementById('timerBtn').textContent = '⏸ Pausar ayuno';
+    timerInterval = setInterval(updateTimer,1000);
+    showToast('Ayuno iniciado · objetivo: '+state.timerGoal+'h ⏱');
+  }
+  saveState();
+}
+function resetTimer() {
+  clearInterval(timerInterval);
+  state.timerRunning = false;
+  state.timerStart = null;
+  document.getElementById('timerDisplay').textContent = '00:00:00';
+  document.getElementById('timerStatus').textContent = 'Listo';
+  document.getElementById('timerBtn').textContent = '▶ Iniciar ayuno';
+  document.getElementById('timerCircle').setAttribute('stroke-dashoffset','439.82');
+  saveState();
+}
+function updateTimer() {
+  if(!state.timerStart) return;
+  const elapsed = Date.now() - state.timerStart;
+  const h = Math.floor(elapsed/3600000);
+  const m = Math.floor((elapsed%3600000)/60000);
+  const s = Math.floor((elapsed%60000)/1000);
+  document.getElementById('timerDisplay').textContent = pad(h)+':'+pad(m)+':'+pad(s);
+  const pct = Math.min(elapsed/(state.timerGoal*3600000),1);
+  const offset = 439.82*(1-pct);
+  document.getElementById('timerCircle').setAttribute('stroke-dashoffset',offset);
+  const rem = state.timerGoal*3600000 - elapsed;
+  if(rem>0){
+    const rh=Math.floor(rem/3600000),rm=Math.floor((rem%3600000)/60000);
+    document.getElementById('timerStatus').textContent = `Restan ${rh}h ${pad(rm)}m`;
+  } else {
+    document.getElementById('timerStatus').textContent = '¡Objetivo alcanzado! 🎉';
+  }
+  document.getElementById('dashAyuno').textContent = (elapsed/3600000).toFixed(1)+'h';
+  renderFastingHistory();
+}
+function pad(n){return n.toString().padStart(2,'0');}
+function renderFastingHistory() {
+  const el = document.getElementById('fastingHistory');
+  if(!el) return;
+  if(!state.fastingLog.length){ el.innerHTML='<div style="font-size:0.85rem;color:var(--texto-claro);">No hay registros todavía.</div>'; return; }
+  el.innerHTML = state.fastingLog.slice(-5).reverse().map(f=>
+    `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(45,106,79,0.08);font-size:0.85rem;">
+      <span>${f.date}</span><span style="color:var(--verde);font-weight:600;">${f.hours}h ✓</span>
+    </div>`
+  ).join('');
+}
+
+// ==================== WATER ====================
+function renderWater() {
+  const grid = document.getElementById('waterGrid');
+  if(!grid) return;
+  grid.innerHTML='';
+  for(let i=0;i<state.waterGoal;i++){
+    const d = document.createElement('div');
+    d.className='water-glass'+(i<state.waterToday?' filled':'');
+    d.innerHTML=`<div class="fill" style="height:${i<state.waterToday?'80%':'0'}"></div><div class="icon">${i<state.waterToday?'💧':'🫙'}</div>`;
+    d.onclick=()=>{ if(i===state.waterToday){addWater();}else if(i===state.waterToday-1){removeWater();} };
+    grid.appendChild(d);
+  }
+  document.getElementById('waterCount').textContent = state.waterToday;
+  document.getElementById('waterGoal').textContent = state.waterGoal;
+  document.getElementById('waterBar').style.width = Math.min(state.waterToday/state.waterGoal*100,100)+'%';
+  document.getElementById('dashAgua').textContent = state.waterToday;
+}
+function addWater() {
+  if(state.waterToday<state.waterGoal+4) { state.waterToday++; saveState(); renderWater(); checkAchievements(); }
+  else showToast('¡Ya alcanzaste el objetivo hídrico!');
+}
+function removeWater() {
+  if(state.waterToday>0) { state.waterToday--; saveState(); renderWater(); }
+}
+function calcWater() {
+  const w = parseFloat(document.getElementById('weightCalc').value);
+  if(!w||w<1) { showToast('Ingresa un peso válido'); return; }
+  const ml = Math.round(w*35);
+  const vasos = Math.round(ml/250);
+  state.waterGoal = vasos; saveState();
+  document.getElementById('waterCalcResult').textContent = `Tu objetivo: ${ml}ml al día ≈ ${vasos} vasos de 250ml`;
+  renderWater(); showToast('Objetivo actualizado: '+vasos+' vasos');
+}
+
+// ==================== SUPPLEMENTS ====================
+function renderSupplements() {
+  const grid = document.getElementById('suppGrid');
+  if(!grid) return;
+  const key = new Date().toDateString();
+  if(!state.supplements[key]) state.supplements[key]={};
+  grid.innerHTML = SUPPLEMENTS.map(s=>{
+    const taken = state.supplements[key][s.id];
+    return `<div class="supp-item${taken?' taken':''}" onclick="toggleSupp('${s.id}')">
+      <div class="supp-icon" style="background:${s.color}">${s.icon}</div>
+      <div class="supp-info">
+        <div class="supp-name">${s.name}</div>
+        <div class="supp-dose">${s.dose}</div>
+      </div>
+      <div class="supp-check">${taken?'✓':''}</div>
+    </div>`;
+  }).join('');
+}
+function toggleSupp(id) {
+  const key = new Date().toDateString();
+  if(!state.supplements[key]) state.supplements[key]={};
+  state.supplements[key][id] = !state.supplements[key][id];
+  saveState(); renderSupplements(); checkAchievements();
+  showToast(state.supplements[key][id]?'✓ Suplemento registrado':'Desmarcado');
+}
+
+// ==================== RECIPES ====================
+const RECIPE_CATS = ['Desayuno','Almuerzo','Cena','Snacks','Jugos Detox','Hígado & Detox','Antiinflamatorios','Intestino & Digestión','Energía & Circulación','Nervios & Sueño','Reducir Insulina'];
+let activeCat = 'Desayuno';
+function renderRecipes() {
+  const tabs = document.getElementById('recipeTabs');
+  const list = document.getElementById('recipeList');
+  if(!tabs||!list) return;
+  tabs.innerHTML = RECIPE_CATS.map(c=>
+    `<button class="rtab${c===activeCat?' active':''}" onclick="setCat('${c}')">${c}</button>`
+  ).join('');
+  const recs = RECIPES[activeCat]||[];
+  list.innerHTML = recs.map((r,i)=>`
+    <div class="recipe-card" onclick="toggleRecipe(${i})">
+      <div class="recipe-header">
+        <div>
+          <div style="font-size:1.5rem;margin-bottom:4px;">${r.emoji}</div>
+          <div class="recipe-name">${r.name}</div>
+        </div>
+      </div>
+      <div class="recipe-macros">
+        <div class="macro-pill">🥩 ${r.prot}g prot</div>
+        <div class="macro-pill">🍞 ${r.carb}g carb</div>
+        <div class="macro-pill">🥑 ${r.fat}g grasa</div>
+      </div>
+      <div class="recipe-detail" id="rec-${i}">
+        <h5>Ingredientes</h5>
+        <ul>${r.ing.map(x=>`<li>${x}</li>`).join('')}</ul>
+        <h5 style="margin-top:10px;">Preparación</h5>
+        <p style="font-size:0.82rem;color:var(--texto-claro);line-height:1.5;">${r.prep}</p>
+      </div>
+    </div>
+  `).join('');
+}
+function setCat(c) { activeCat=c; renderRecipes(); }
+function toggleRecipe(i) {
+  const el = document.getElementById('rec-'+i);
+  if(el) el.classList.toggle('open');
+}
+
+// ==================== PROGRESS ====================
+function updateSlider(id, valId) {
+  document.getElementById(valId).textContent = document.getElementById(id).value;
+}
+function saveProgress() {
+  const entry = {
+    date: new Date().toDateString(),
+    dateStr: new Date().toLocaleDateString('es'),
+    weight: document.getElementById('trackWeight').value,
+    waist: document.getElementById('trackWaist').value,
+    energia: parseInt(document.getElementById('trackEnergy').value),
+    inflam: parseInt(document.getElementById('trackInflam').value),
+    sueno: parseInt(document.getElementById('trackSleep').value),
+    mood: parseInt(document.getElementById('trackMood').value),
+    notes: document.getElementById('trackNotes').value,
+  };
+  state.progressLog.push(entry);
+  saveState(); renderProgressHistory();
+  // update dashboard bars
+  document.getElementById('dispEnergia').textContent = entry.energia+'/10';
+  document.getElementById('barEnergia').style.width = (entry.energia*10)+'%';
+  document.getElementById('dispInflam').textContent = entry.inflam+'/10';
+  document.getElementById('barInflam').style.width = (entry.inflam*10)+'%';
+  document.getElementById('dispSueno').textContent = entry.sueno+'/10';
+  document.getElementById('barSueno').style.width = (entry.sueno*10)+'%';
+  showToast('✓ Registro guardado');
+}
+function renderProgressHistory() {
+  const el = document.getElementById('progressHistory');
+  if(!el) return;
+  if(!state.progressLog.length){ el.innerHTML='<div style="font-size:0.85rem;color:var(--texto-claro);">Sin registros todavía.</div>'; return; }
+  el.innerHTML = state.progressLog.slice(-7).reverse().map(e=>`
+    <div class="history-entry">
+      <div class="date">${e.dateStr}</div>
+      <div class="metrics">
+        ${e.weight?`<span class="metric">⚖️ ${e.weight}kg</span>`:''}
+        ${e.waist?`<span class="metric">📏 ${e.waist}cm</span>`:''}
+        <span class="metric">⚡ ${e.energia}/10</span>
+        <span class="metric">😴 ${e.sueno}/10</span>
+      </div>
+      ${e.notes?`<div style="font-size:0.78rem;color:var(--texto-claro);margin-top:6px;font-style:italic;">"${e.notes}"</div>`:''}
+    </div>
+  `).join('');
+}
+
+// ==================== ACHIEVEMENTS ====================
+function checkAchievements() { /* Logic handled in renderAchievements */ }
+function checkStreak() {
+  const today = new Date().toDateString();
+  const yesterday = new Date(Date.now()-86400000).toDateString();
+  const checks = state.dayChecks[today]||{};
+  const done = Object.values(checks).filter(Boolean).length;
+  if(done>0) {
+    const yChecks = state.dayChecks[yesterday]||{};
+    const yDone = Object.values(yChecks).filter(Boolean).length;
+    if(yDone>0 || !state.lastStreakDate) state.streak = (state.streak||0);
+    state.streak = Math.max(state.streak, done>0?state.streak:0);
+  }
+  saveState();
+}
+function renderAchievements() {
+  const grid = document.getElementById('achGrid');
+  if(!grid) return;
+  const str = state.streak||0;
+  const fc = state.fastingCount||0;
+  const wd = state.waterPerfectDays||0;
+  const sd = state.suppDays||0;
+  const progress = {
+    racha: str, ayuno: fc, agua: wd, supp: sd,
+    fase0: state.currentPhase>0?1:0,
+    fase1: state.currentPhase>1?1:0,
+    fase3: state.currentPhase>=3&&getDayNumber()>45?1:0,
+  };
+  grid.innerHTML = ACHIEVEMENTS.map(a=>{
+    const val = progress[a.type]||0;
+    const unlocked = val>=a.need;
+    return `<div class="ach-item ${unlocked?'unlocked':'locked'}">
+      <div class="ach-icon">${a.icon}</div>
+      <div class="ach-title">${a.title}</div>
+      <div class="ach-desc">${a.desc}</div>
+      ${!unlocked?`<div style="font-size:0.68rem;color:var(--dorado);margin-top:4px;">${val}/${a.need}</div>`:'<div style="font-size:0.7rem;color:var(--dorado);margin-top:4px;">✨ Desbloqueado</div>'}
+    </div>`;
+  }).join('');
+  document.getElementById('statDias').textContent = getDayNumber();
+  document.getElementById('statRacha').textContent = str+'🔥';
+  document.getElementById('statAgua').textContent = state.waterToday;
+  const suppKey = new Date().toDateString();
+  const taken = Object.values(state.supplements[suppKey]||{}).filter(Boolean).length;
+  document.getElementById('statSupp').textContent = Math.round(taken/SUPPLEMENTS.length*100)+'%';
+}
+
+// ==================== LIBRARY ====================
+// ==================== LIBRARY CONTENT ====================
+const LIB_CONTENT = {
+  0: {
+    sections:[
+      { title:'🎯 Objetivo', type:'p', content:'Protocolo de 7 días para preparar el cuerpo antes de iniciar el programa. Desbloquea el metabolismo, limpia el organismo y activa los mecanismos naturales de desintoxicación.' },
+      { title:'📋 Rutina diaria', type:'list', items:['07:00 — Agua de linaza (1 c/s en 250ml, remojada la noche anterior)','07:30 — Desayuno metabólico: proteína + grasas buenas + café metabólico','10:00 — Infusión digestiva: menta + romero o manzanilla','12:00 — Agua con vinagre de manzana (1 c/s, 15 min antes)','12:30 — Almuerzo: proteína + vegetales + grasa buena + carbohidrato permitido','15:00 — Jugo turbo hepático o leche de sésamo','17:00 — Antojo dulce: yogur + chía + coco, o frutos secos, o chocolate amargo 75%','19:00 — Gomitas de papaya (1-2 unidades)','19:30 — Cena ligera: proteína + vegetales + grasa buena','21:00 — Agua de clavo (10-15 clavos en 500ml)'] },
+      { title:'✅ Reglas inquebrantables', type:'list', items:['Mínimo 2 litros de agua al día','Ayuno de 12 horas (21:00 a 09:00)','Sin alcohol en ninguna forma','Sin frituras ni ultraprocesados','Sin dulces refinados ni harinas blancas'] },
+      { title:'☕ Café Metabólico', type:'recipe', name:'Café Metabólico', ing:'Café normal + 1 palo canela + anís estrellado + 2 hojas laurel + ½ c/t aceite de coco', prep:'Preparar el café normalmente y añadir todos los ingredientes. Dejar infusionar 5 minutos.' },
+      { title:'🍬 Gomitas Antiparasitarias', type:'recipe', name:'Gomitas de Papaya', ing:'Semillas secas de papaya trituradas · 250ml jugo de piña · 5g agar-agar · Jugo ½ limón', prep:'Triturar semillas hasta polvo. Hervir jugo con agar-agar 2 min. Añadir semillas y limón. Verter en moldes y refrigerar 2 horas. Consumir 1-2 al día.' },
+    ]
+  },
+  1: {
+    sections:[
+      { title:'🎯 Objetivo', type:'p', content:'15 días (días 1-15) para reducir inflamación, regular insulina y activar la lipólisis. El cuerpo comienza a usar grasa como fuente de energía.' },
+      { title:'⏱ Ayuno', type:'list', items:['Ayuno de 12 a 14 horas diarias','Solo permitido durante el ayuno: agua, té o café sin azúcar','Romper el ayuno con proteínas + grasas buenas SIEMPRE','Nunca romper el ayuno con carbohidratos refinados'] },
+      { title:'🌅 Rutina diaria', type:'list', items:['07:00 — 500-700ml agua al despertar','07:00 — Infusión activadora (hibisco + romero + canela + clavo) durante todo el día','09:00 — Romper ayuno: huevos, yogur con chía, batido de whey','12:00 — Agua con vinagre de manzana 15 min antes del almuerzo','13:00 — Almuerzo: 3 comidas sin picoteos, proteína + vegetales + grasas buenas','20:00 — Cena: misma estructura, terminar 2-3h antes de dormir','20:00 — Infusión de manzanilla (obligatoria para el sueño)'] },
+      { title:'🍵 Infusión de la Fase 1', type:'recipe', name:'Infusión Activadora', ing:'½ c/s hibisco · 500ml agua · 2 hojas laurel · 1 puñado romero · 5 clavos de olor', prep:'Hervir agua. Apagar. Añadir todos los ingredientes. Tapar 5-10 min. Colar. Beber durante todo el día.' },
+      { title:'✅ Reglas diarias', type:'list', items:['Beber 35ml de agua por kg de peso','Sin carbohidratos refinados (pan blanco, pasta, arroz blanco)','Tomar la infusión activadora todos los días','Garantizar sueño de calidad — sin pantallas antes de dormir','Caminata diaria de al menos 20-30 minutos'] },
+      { title:'5️⃣ Los 5 Pilares', type:'list', items:['Pilar 1 — Ayuno intermitente: regulación de insulina y lipólisis','Pilar 2 — Hidratación: 35ml × kg de peso corporal','Pilar 3 — Alimentación: proteínas + vegetales + grasas saludables','Pilar 4 — Suplementación: Magnesio, Omega-3, B12, D3','Pilar 5 — Movimiento: caminata y ejercicio ligero diario'] },
+    ]
+  },
+  2: {
+    sections:[
+      { title:'🎯 Objetivo', type:'p', content:'15 días (días 16-30) para reprogramar el metabolismo. Aumentar el ayuno a 16h y potenciar la quema de grasa con bebidas detox específicas.' },
+      { title:'⏱ Ayuno por días', type:'list', items:['Lunes, Miércoles, Viernes → 16 horas de ayuno','Martes, Jueves, Sábado → 14 horas de ayuno','Domingo → Descanso (8-12 horas)','Ventana de alimentación de 8 horas (ej: 12:00 a 20:00)'] },
+      { title:'🌅 Rutina diaria', type:'list', items:['Al despertar — agua con pizca de sal integral','Antes de ejercicio — repetir agua con sal','Ruptura del ayuno — siempre huevos, proteínas y grasas saludables','Almuerzo — incluir más carbohidratos complejos (quinoa, arroz integral, papa)','3× por semana — agua de berenjena (½ berenjena + 5 hojas menta en ½L agua, reposar toda la noche)','Diario — té detox: cola de caballo + diente de león','1× por semana — jugo verde (col rizada + pepino + piña + menta + chía)'] },
+      { title:'🥤 Agua de Berenjena', type:'recipe', name:'Agua de Berenjena Detox', ing:'½ litro agua · ½ berenjena en rodajas · 5 hojas de menta fresca', prep:'Colocar la berenjena y la menta en el agua. Dejar reposar toda la noche en la nevera. Consumir durante el día los lunes, miércoles y viernes.' },
+      { title:'💊 Suplementación Clave', type:'list', items:['Agua de berenjena — 2-3 veces por semana, mejora perfil lipídico','Té cola de caballo + diente de león — 2 veces por semana, promueve diuresis','Magnesio bisglicinato — relaja el sistema nervioso y mejora el sueño','Omega-3 (sello IFOS/MEG-3) — 1500mg EPA+DHA diarios'] },
+    ]
+  },
+  3: {
+    sections:[
+      { title:'🎯 Objetivo', type:'p', content:'15 días finales (días 31-45) para consolidar resultados y convertir el ayuno y la alimentación real en un estilo de vida permanente.' },
+      { title:'⏱ Ayuno alternado semanal', type:'list', items:['Lunes → 12 horas','Martes → 16 horas','Miércoles → 14 horas','Jueves → 12 horas','Viernes → 18 horas','Sábado → 16 horas','Domingo → 12 horas'] },
+      { title:'🌅 Rutina diaria', type:'list', items:['Al despertar — agua con pizca de sal (rosa, gruesa o parrillera)','Romper ayuno — siempre proteínas y grasas saludables','Antes del almuerzo — 1 c/t psyllium en ½ vaso de agua','Mínimo 2 litros de agua por día','Té verde 3× por semana — acelera metabolismo','Té de menta 2× por semana — calma digestión'] },
+      { title:'🏃 Actividad física', type:'list', items:['Caminar 30-40 minutos diarios','Entrenamiento de fuerza para mantener masa muscular','Sin músculo el metabolismo se vuelve más lento'] },
+      { title:'💊 Suplementos rotación mensual', type:'list', items:['Mes 1 — Omega-3','Mes 2 — Magnesio glicinato/bisglicinato','Mes 3 — Complejo B (B6, B9, B12)','Mes 4 — Vitamina D3 + K2','Paralelo siempre — Creatina 3g por la mañana'] },
+      { title:'🎯 Objetivos finales', type:'list', items:['Mantener insulina entre 6 y 8','Mantener el cuerpo desinflamado de forma permanente','Hacer del ayuno y la comida real un estilo de vida','Nunca volver a los hábitos anteriores'] },
+    ]
+  },
+  4: {
+    sections:[
+      { title:'🫀 ¿Qué es el hígado graso?', type:'p', content:'La esteatosis hepática (hígado graso) es la acumulación de grasa en el hígado, generalmente asociada a una dieta alta en grasas, consumo de alcohol o enfermedades metabólicas como la resistencia a la insulina.' },
+      { title:'🥤 Jugos terapéuticos', type:'list', items:['Jugo de apio, remolacha y limón — en ayunas 7-10 días','Shot matinal: 150ml agua tibia + ½ c/t cúrcuma + jugo ½ limón + pimienta negra — 15 días','Vinagre de manzana: 1 c/s en 300ml agua cada mañana en ayunas','Piña, menta y pepino — antiinflamatorio y digestivo','Manzana verde + limón + jengibre — desintoxicante hepático'] },
+      { title:'💊 Suplementos para el hígado', type:'list', items:['Ácido Alfa Lipoico — 600mg/día, antioxidante que protege el hígado','NAC (N-Acetilcisteína) — 600mg/día, aumenta el glutatión','Vitamina E — 400 UI/día, protege las células hepáticas','Silimarina (Cardo Mariano) — 500mg/día, regenera células hepáticas'] },
+      { title:'🌿 Plantas medicinales', type:'list', items:['Cardo mariano (silimarina) — regenera células hepáticas dañadas','Diente de León — estimula producción de bilis','Cúrcuma (curcumina) — antiinflamatorio potente, mejora flujo de bilis','Jengibre — mejora circulación sanguínea hacia el hígado','Menta — contribuye a la producción de bilis'] },
+      { title:'❌ Alimentos a evitar', type:'list', items:['Grasas saturadas y trans — aumentan acumulación de grasa hepática','Azúcares refinados y jarabe de maíz — promueven esteatosis','Alcohol — principal causa de daño hepático','Alimentos ultraprocesados — generan inflamación sistémica'] },
+    ]
+  },
+  5: {
+    sections:[
+      { title:'🎯 Objetivo del ayuno', type:'p', content:'Estrategia alimentaria que alterna períodos de ayuno con ventanas de alimentación. Da un descanso metabólico al organismo y promueve quema de grasa, regeneración celular y equilibrio hormonal.' },
+      { title:'📋 Protocolos', type:'list', items:['12/12 — 12h ayuno + 12h alimentación. Ideal para principiantes (incluye el período nocturno)','16/8 — 16h ayuno + 8h alimentación. El protocolo más utilizado','18/6 — 18h ayuno + 6h alimentación. Mayor restricción','5:2 — 5 días normales + 2 días con 500-600 calorías','24h — 1 o 2 veces por semana sin alimentos sólidos'] },
+      { title:'✅ Qué NO rompe el ayuno', type:'list', items:['Agua natural o con gas','Café negro (sin azúcar, leche ni edulcorantes)','Tés naturales sin azúcar','Agua con limón (sin pulpa)','Vinagre de manzana diluido (1 c/t en 200ml agua)'] },
+      { title:'🍳 Cómo romper el ayuno', type:'list', items:['Huevos cocidos o revueltos con aceite de oliva','Aguacate con semillas o frutos secos','Un puñado de almendras o nueces','Caldo de huesos o sopas ligeras ricas en colágeno','NUNCA romper con carbohidratos refinados o azúcar'] },
+      { title:'⚠️ Contraindicaciones', type:'list', items:['Diabetes o hipoglucemia — consultar médico','Embarazo o lactancia — no recomendado','Historial de trastornos alimentarios','Uso de medicamentos específicos'] },
+    ]
+  },
+  6: {
+    sections:[
+      { title:'🎯 ¿Qué es la Farmacia Casera?', type:'p', content:'Colección de recetas naturales y prácticas del libro de Guilherme Moscat. Jugos potentes organizados por objetivo: antiinflamatorios, limpieza del hígado, intestino, energía y más.' },
+      { title:'🟢 Jugos antiinflamatorios', type:'list', items:['Piña + cúrcuma + jengibre — bromelina y curcumina, potentes antiinflamatorios','Naranja + zanahoria + jengibre — vitamina C y betacarotenos','Té verde + piña + limón + manzana verde — antioxidantes combinados','Pepino + cúrcuma + limón — alcalinizante y antiinflamatorio'] },
+      { title:'💚 Jugos para el hígado', type:'list', items:['Programa EGM: berenjena + naranja + té cola de caballo','Pepino + menta + apio + manzana verde (ayunas)','Limón + pepino + col + jengibre (ayunas)','Té verde + remolacha + zanahoria'] },
+      { title:'🔵 Jugos para el intestino', type:'list', items:['Apio + col + manzana + limón + chía — tomar 15 días','Espinacas + perejil + limón + apio','Col rizada + remolacha + linaza','Té potente: jengibre + menta + cúrcuma (7-10 días en ayunas)'] },
+      { title:'⚡ Jugos energizantes', type:'list', items:['Remolacha + manzana + jengibre — nitratos para circulación','Sandía + menta + jengibre — hidratante con licopeno','Piña + hibisco + menta — detox y circulación','Remolacha + guaraná — energía natural'] },
+    ]
+  },
+  7: {
+    sections:[
+      { title:'🫙 Programa EGM', type:'p', content:'Programa de Eliminación de Grasas Malas. Protocolo de desintoxicación hepática intensiva. El exceso de alimentos, alcohol o medicamentos puede provocar intoxicación hepática. Este programa ayuda a eliminar toxinas a través de la orina, las heces o el sudor.' },
+      { title:'🥤 Jugos del Programa EGM', type:'list', items:['Berenjena + naranja + té cola de caballo — con cubitos de hielo','Pepino + apio + manzana verde + menta — licuar con agua filtrada','Limón + pepino + col + jengibre — consumir en ayunas','Té verde + remolacha + zanahoria — licuar y consumir inmediato','Remolacha + zanahoria — 20 min antes de comidas'] },
+      { title:'🌿 Té potente hígado y vesícula', type:'recipe', name:'Té Hígado y Vesícula', ing:'1 c/s diente de león seco · 1 c/s cardo mariano · 1 trozo cúrcuma fresca (2cm) · 500ml agua', prep:'Hervir 500ml agua. Añadir ingredientes, hervir 5-10 min a fuego lento. Tapar y reposar 5 min. Colar. Tomar en ayunas 10-15 días.' },
+      { title:'🫀 Bebida Diente de León y Jengibre', type:'recipe', name:'Diente de León + Jengibre', ing:'1 c/t diente de león · 1 trozo jengibre · 4 hojas menta · agua', prep:'Hervir todo 10 min. Colar. Beber caliente 20 min antes del almuerzo durante 10 días consecutivos.' },
+      { title:'💊 Suplementos hepáticos', type:'list', items:['Ácido Alfa Lipoico 600mg — antioxidante protector del hígado','NAC 600mg — precursor del glutatión','Vitamina E 400UI — protege membranas celulares hepáticas','Silimarina 500mg — regenera y protege las células del hígado'] },
+    ]
+  },
+  8: {
+    sections:[
+      { title:'🌡 ¿Por qué desinflamar?', type:'p', content:'La inflamación crónica es el origen de diabetes, enfermedades cardíacas, obesidad y fatiga constante. Es causada por carbohidratos refinados, sedentarismo, estrés crónico, sueño inadecuado y desequilibrio intestinal.' },
+      { title:'🔍 Síntomas de cuerpo inflamado', type:'list', items:['Fatiga constante sin causa aparente','Aumento de peso o dificultad para adelgazar','Dolores articulares frecuentes','Hinchazón abdominal','Problemas digestivos (reflujo, estreñimiento)','Cambios de humor, ansiedad o irritabilidad'] },
+      { title:'🥤 Recetas para reducir insulina', type:'list', items:['Shot vinagre de manzana: 1 c/s en 200ml agua antes de comidas','Jugo verde: col rizada + pepino + ½ limón + agua (en ayunas)','Té hibisco + limón: 500ml agua + hibisco + jugo ½ limón','Clavo + laurel + Jamaica + canela + limón (2-3 veces/día)'] },
+      { title:'💊 Suplementos antiinflamatorios', type:'list', items:['Magnesio (glicinato/inositol/dimalato) — 300-400mg/día, relaja músculos y mejora sueño','Vitamina D — 2000-4000 UI/día, regula el sistema inmunológico','B12 (metilcobalamina) — 1000mcg/día, energía y sistema nervioso','Omega-3 — 1000-2000mg EPA/DHA/día, antiinflamatorio potente'] },
+    ]
+  },
+  9: {
+    sections:[
+      { title:'🌸 Nutrición para la mujer', type:'p', content:'La mujer tiene particularidades hormonales que influyen en el metabolismo, estado de ánimo, sueño y bienestar. Una alimentación antiinflamatoria es una gran aliada especialmente durante el climaterio y la menopausia.' },
+      { title:'🌱 Fitoestrógenos (equilibrio hormonal)', type:'list', items:['Linaza recién molida — 1 c/s en batido verde o yogur','Semillas de calabaza — snack o en ensaladas','Tofu y tempeh (soja fermentada)','Garbanzos — hummus con aceite de oliva y limón','Lentejas y guisantes'] },
+      { title:'🦴 Calcio y magnesio (huesos y sueño)', type:'list', items:['Col rizada, brócoli y hojas verdes oscuras','Almendras y nueces de Brasil','Sésamo (leche de sésamo o tahini)','Aguacate y plátano'] },
+      { title:'😊 Para el estado de ánimo', type:'list', items:['Cacao puro o chocolate 70% — produce serotonina','Avena con cacao y frutos rojos (desayuno)','Semillas de girasol y huevos de campo','Pescados ricos en omega-3 (sardina, salmón salvaje)'] },
+      { title:'🌿 Antiinflamatorios para la mujer', type:'list', items:['Cúrcuma con pimienta negra — en sopas y verduras asadas','Jengibre fresco — en tés e infusiones','Ajo crudo — purificador natural','Cebolla morada','Té de hibisco, romero y cola de caballo'] },
+    ]
+  },
+  10: {
+    sections:[
+      { title:'💧 ¿Qué es la hidroterapia y geoterapia?', type:'p', content:'Técnicas ancestrales que usan el agua y la arcilla para desintoxicar, estimular la circulación, aliviar dolores y restaurar el equilibrio del cuerpo de forma natural y eficaz.' },
+      { title:'🛁 Baño de asiento antiinflamatorio', type:'recipe', name:'Baño Antiinflamatorio', ing:'2 c/s manzanilla · 2 c/s cola de caballo · 1 c/s romero · 2 litros agua hirviendo', prep:'Hervir el agua, añadir las hierbas. Tapar 10 min. Colar y verter en palangana. Cuando esté tibio sentarse 15-20 min. 2-3 veces por semana.' },
+      { title:'🌿 Emplasto de arcilla verde', type:'recipe', name:'Arcilla Verde Antiinflamatoria', ing:'Arcilla verde en polvo · Agua filtrada o té de manzanilla', prep:'Mezclar hasta pasta homogénea. Aplicar sobre zona afectada, cubrir con paño limpio. Dejar 30-40 min. Retirar con agua tibia. Nunca reutilizar.' },
+      { title:'🧴 Gel de linaza (piel)', type:'recipe', name:'Gel de Linaza', ing:'2 c/s semillas de linaza · 200ml agua', prep:'Hervir semillas con agua 5-8 min hasta formar gel. Colar, enfriar. Aplicar en piel limpia 20-30 min. Guardar en nevera hasta 3 días.' },
+      { title:'🦶 Baño de pies relajante', type:'recipe', name:'Baño de Pies', ing:'2 litros agua caliente · 2 c/s sal gruesa · 1 c/s jengibre rallado · 1 c/s lavanda o menta', prep:'Mezclar todo en palangana. Sumergir pies 20-30 min. Respirar profundo durante el baño.' },
+    ]
+  },
+  11: {
+    sections:[
+      { title:'🍽 Principio del plato ideal', type:'p', content:'Para nutrir el cuerpo de forma equilibrada, divide el plato en 3 partes: mitad en ensaladas y vegetales, un cuarto en proteína, un cuarto en carbohidrato saludable.' },
+      { title:'🥩 Proteínas', type:'list', items:['Huevos (la proteína más completa del mundo)','Pollo y pavo (pechuga a la plancha)','Pescado: sardina, salmón, tilapia','Tofu orgánico y tempeh','Legumbres: garbanzos, lentejas, frijoles','Yogur natural sin azúcar + whey protein'] },
+      { title:'🍞 Carbohidratos saludables', type:'list', items:['Batata/boniato e inhame/ñame','Quinoa (fuente completa de proteína)','Arroz integral','Avena (reducida en IG)','Mandioca/yuca cocida','Calabaza y calabacín'] },
+      { title:'🥑 Grasas saludables', type:'list', items:['Aceite de oliva virgen extra (primera presión)','Aguacate maduro','Ghee (mantequilla clarificada)','Aceite de coco natural sin refinar','Nueces, almendras, castañas','Semillas: chía, linaza, girasol, calabaza'] },
+      { title:'🥗 Ejemplo de comida balanceada', type:'list', items:['Desayuno: papaya + chía + huevo revuelto con espinaca + té hibisco','Almuerzo: ensalada verde + zanahoria + pepino + pollo plancha + aceite oliva','Merienda: yogur natural + linaza o chía','Cena: crema de calabaza + pollo desmenuzado + ensalada verde'] },
+    ]
+  },
+  12: {
+    sections:[
+      { title:'🍵 La infusión antiinflamatoria', type:'p', content:'Tu compañera diaria durante los 15 días de la Fase 1. Reduce inflamación crónica, disminuye retención de líquidos, estimula el metabolismo y calma el sistema digestivo.' },
+      { title:'📋 Receta completa', type:'recipe', name:'Infusión Fase 1', ing:'½ c/s flor de hibisco · 500ml agua · 2 hojas de laurel · 1 puñado romero fresco o seco · 5 clavos de olor', prep:'Hervir 500ml agua. Apagar el fuego y añadir todos los ingredientes. Tapar y reposar 5-10 minutos. Colar y guardar en botella de vidrio.' },
+      { title:'✅ Cómo usarla', type:'list', items:['Beber a lo largo del día, entre comidas','Se puede tomar caliente o frío','Usar durante los 15 días de la Fase 1, siempre fresco','Puedes preparar el doble y guardar en nevera hasta 24h'] },
+      { title:'💡 Beneficios de cada ingrediente', type:'list', items:['Hibisco — antioxidante, reduce presión arterial y retención de líquidos','Laurel — digestivo, antiinflamatorio y antibacteriano','Romero — estimula la circulación y el metabolismo hepático','Clavo de olor — antimicrobiano, regula glucosa, antifúngico'] },
+      { title:'⚠️ Importante', type:'list', items:['No endulzar para mantener el efecto antiinflamatorio','Evitar azúcar, miel o edulcorantes en esta infusión','Si experimentas acidez, reducir la cantidad de hibisco'] },
+    ]
+  },
+  13: {
+    sections:[
+      { title:'📚 La Farmacia Casera — Jugos Potentes', type:'p', content:'Libro de Guilherme Moscat con más de 289 páginas. Capítulo 9 dedicado a "Jugos Potentes" organizado por objetivo terapéutico. Más de 50 recetas de jugos y tés medicinales.' },
+      { title:'🟢 Antiinflamatorios', type:'list', items:['Piña + cúrcuma + jengibre + agua de coco','Naranja + zanahoria + jengibre','Té verde + piña + limón + manzana verde','Romero + canela + hinojo + menta','Pepino + cúrcuma + limón + col rizada'] },
+      { title:'💚 Hígado y vesícula', type:'list', items:['Berenjena + naranja + té cola de caballo (Programa EGM)','Pepino + menta + apio + manzana verde','Limón + pepino + col + jengibre','Té diente de león + cardo mariano + cúrcuma','Café negro + leche de coco + canela + cúrcuma'] },
+      { title:'🔵 Intestino y digestión', type:'list', items:['Apio + col + manzana + limón + chía','Col rizada + remolacha + linaza','Sandía + linaza','Té de jengibre + menta + cúrcuma (limpia intestino)','Yogur probiótico + chía + papaya'] },
+      { title:'⚡ Energía y circulación', type:'list', items:['Remolacha + manzana + jengibre (nitratos para circulación)','Sandía + menta + jengibre (hidratante)','Piña + hibisco + menta','Remolacha + guaraná','Jugo tónico cerebral: zanahoria + remolacha + naranja'] },
+      { title:'🌙 Sueño y nervios', type:'list', items:['Lechuga + maracuyá + melisa','Manzanilla + valeriana (30 min antes de dormir)','Shot de maracuyá + miel','Leche dorada: leche vegetal + cúrcuma + canela','Té de lavanda'] },
+    ]
+  },
+  14: {
+    sections:[
+      { title:'🫙 Programa EGM — Eliminación de Grasas Malas', type:'p', content:'El exceso de alimentos, alcohol prolongado o medicamentos pueden provocar intoxicación hepática. El Programa EGM usa jugos y tés específicos para desintoxicar el hígado y eliminar las grasas acumuladas.' },
+      { title:'🥤 Jugos del Programa EGM', type:'list', items:['Berenjena + naranja + té cola de caballo — servir con hielo','Pepino + apio + manzana verde + menta (en ayunas)','Limón + pepino + col + jengibre 250ml (en ayunas)','Té verde + remolacha + zanahoria — consumir inmediato','Remolacha + zanahoria — 20 min antes de comidas'] },
+      { title:'🌿 Tés hepáticos potentes', type:'list', items:['Diente de León + Cardo Mariano + Cúrcuma — 10-15 días en ayunas','Diente de León + Jengibre + Menta — 10 días antes del almuerzo','Té Verde + Limón + Remolacha + Cúrcuma','Hojas de Mango + Guayaba + Papaya (infusión 1 hora)','Café negro + Leche de coco + Canela + Cúrcuma'] },
+      { title:'💊 Suplementos hepáticos', type:'list', items:['Ácido Alfa Lipoico — 600mg/día, protege el hígado del daño oxidativo','NAC (N-Acetilcisteína) — 600mg/día, precursor del glutatión','Vitamina E — 400UI/día, protege membranas celulares hepáticas','Silimarina — 500mg/día, regenera y protege las células del hígado'] },
+      { title:'✅ Protocolo de 14 días', type:'list', items:['Días 1-7 — Jugo de apio + remolacha + limón en ayunas','Días 1-14 — Shot matinal: cúrcuma + limón + pimienta negra','Diario — Vinagre de manzana: 1 c/s en 300ml agua al despertar','2× semana — Agua de berenjena detox','Diario — Té de diente de león + jengibre antes del almuerzo'] },
+    ]
+  },
+  15: {
+    sections:[
+      { title:'🥗 Esteatosis Hepática Natural', type:'p', content:'La esteatosis hepática o hígado graso es la acumulación de grasa en el hígado. Los tratamientos naturales combinan jugos, shots, suplementos y plantas medicinales específicas para reducir la grasa hepática y desinflamar.' },
+      { title:'🥤 Jugos terapéuticos', type:'list', items:['Apio + remolacha + limón + jengibre + zanahoria — en ayunas 7-10 días','Piña + pepino + menta — antiinflamatorio y digestivo','Manzana verde + limón + jengibre (200ml agua) — 10 días en ayunas','Shot matinal: 150ml agua tibia + ½ c/t cúrcuma + limón + pimienta — 15 días','Vinagre de manzana: 1 c/s en 300ml agua cada mañana en ayunas'] },
+      { title:'🌿 Plantas medicinales', type:'list', items:['Cardo mariano — silimarina 500mg, regenera células hepáticas (hasta 3 tazas/día)','Diente de León — estimula producción de bilis (hervir raíces 15 min, hasta 3 tazas/día)','Cúrcuma — curcumina, antiinflamatoria (con leche vegetal + pimienta negra)','Jengibre — mejora circulación hacia el hígado (hervir rodajas 10-15 min + miel)','Menta — contribuye a la producción de bilis (hervir hojas 5 min)'] },
+      { title:'💊 Suplementos específicos', type:'list', items:['Ácido Alfa Lipoico — 600mg/día','NAC — 600mg/día','Vitamina E — 400UI/día','Silimarina — 500mg/día','Omega-3 — 1000-2000mg EPA+DHA/día (antiinflamatorio)'] },
+      { title:'❌ Alimentos que dañan el hígado', type:'list', items:['Grasas saturadas y trans (carnes grasas, procesados)','Azúcares refinados y jarabe de maíz con alta fructosa','Alcohol en cualquier cantidad','Frituras y aceites vegetales refinados'] },
+    ]
+  },
+  16: {
+    sections:[
+      { title:'⏰ Ayuno Intermitente Completo', type:'p', content:'Práctica milenaria que alterna períodos de ayuno con ventanas de alimentación. Durante el ayuno el cuerpo usa sus reservas de energía, promoviendo quema de grasa, regeneración celular y equilibrio hormonal.' },
+      { title:'📋 Los 5 protocolos', type:'list', items:['12/12 — 12h ayuno + 12h alimentación. Ideal para principiantes','16/8 — 16h ayuno + 8h alimentación. El más usado','18/6 — 18h ayuno + 6h alimentación. Mayor restricción','5:2 — 5 días normales + 2 días con 500-600 calorías','24h — 1-2 veces por semana sin alimentos sólidos'] },
+      { title:'✅ Durante el ayuno está permitido', type:'list', items:['Agua natural o con gas','Café negro (sin azúcar, leche ni edulcorantes)','Tés naturales sin azúcar (hibisco, manzanilla, menta, verde)','Agua con limón (sin pulpa)','Vinagre de manzana diluido (1 c/t en 200ml agua)'] },
+      { title:'🍳 Cómo romper el ayuno correctamente', type:'list', items:['Huevos cocidos o revueltos con aceite de oliva','Aguacate con semillas o frutos secos','Un puñado de almendras o nueces','Caldo de huesos o sopas ligeras','NUNCA romper con carbohidratos refinados, pan, pasta o azúcar'] },
+      { title:'💡 Beneficios comprobados', type:'list', items:['Reduce la inflamación crónica','Mejora sensibilidad a la insulina','Favorece la quema de grasa corporal','Aumenta la claridad mental (cuerpos cetónicos)','Estimula la autofagia — limpieza celular profunda'] },
+      { title:'⚠️ Contraindicaciones', type:'list', items:['Diabetes o hipoglucemia — consultar médico','Embarazo o lactancia','Historial de trastornos alimentarios','Medicamentos que requieren tomarse con alimentos'] },
+    ]
+  },
+};
+
+function renderLibrary() {
+  const grid = document.getElementById('libGrid');
+  if(!grid) return;
+  grid.innerHTML = LIBRARY_ITEMS.map((item,i)=>`
+    <div class="lib-item" onclick="openLibModal(${i})" style="cursor:pointer;">
+      <div class="lib-icon" style="background:${item.bg}">${item.icon}</div>
+      <div class="lib-info">
+        <div class="lib-title">${item.title}</div>
+        <div class="lib-sub">${item.sub}</div>
+        <span class="lib-badge" style="background:${item.badgeColor}22;color:${item.badgeColor};">${item.badge}</span>
+      </div>
+      <div style="color:var(--verde-claro);font-size:1.1rem;align-self:center;">›</div>
+    </div>
+  `).join('');
+}
+
+function openLibModal(idx) {
+  const item = LIBRARY_ITEMS[idx];
+  const data = LIB_CONTENT[idx];
+  document.getElementById('libModalIcon').textContent = item.icon;
+  document.getElementById('libModalTitle').textContent = item.title;
+  const badge = document.getElementById('libModalBadge');
+  badge.textContent = item.badge;
+  badge.style.background = item.badgeColor+'22';
+  badge.style.color = item.badgeColor;
+  // render body
+  let html = '';
+  if(data && data.sections) {
+    data.sections.forEach(sec => {
+      html += `<div class="lib-modal-section">`;
+      if(sec.type==='p') {
+        html += `<h4>${sec.title}</h4><p>${sec.content}</p>`;
+      } else if(sec.type==='list') {
+        html += `<h4>${sec.title}</h4><ul>${sec.items.map(it=>`<li>${it}</li>`).join('')}</ul>`;
+      } else if(sec.type==='recipe') {
+        html += `<h4>${sec.title}</h4><div class="lib-recipe-block"><h5>${sec.name}</h5><p class="ing">🌿 ${sec.ing}</p><p style="margin-top:6px;">📋 ${sec.prep}</p></div>`;
+      }
+      html += `</div>`;
+    });
+  } else {
+    html = '<p style="color:var(--texto-claro);font-size:0.85rem;">Contenido disponible en los PDFs del programa.</p>';
+  }
+  document.getElementById('libModalBody').innerHTML = html;
+  document.getElementById('libModal').setAttribute('data-idx', idx);
+  document.getElementById('libModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLibModal() {
+  document.getElementById('libModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+
+// Close modal on overlay click
+document.addEventListener('click', function(e) {
+  const overlay = document.getElementById('libModal');
+  if(e.target === overlay) closeLibModal();
+});
+
+// ==================== RENDER ALL ====================
+function renderAll() {
+  renderDashboard();
+  renderWater();
+  renderProgressHistory();
+  renderFastingHistory();
+  if(state.timerRunning && state.timerStart) {
+    clearInterval(timerInterval);
+    timerInterval = setInterval(updateTimer,1000);
+    document.getElementById('timerBtn').textContent = '⏸ Pausar ayuno';
+  }
+}
+
+// ==================== INIT ====================
+window.addEventListener('load', ()=>{
+  loadState();
+  // Check if new day
+  const today = new Date().toDateString();
+  if(state.lastDay && state.lastDay!==today) {
+    state.waterToday = 0;
+    // reset daily supplements
+  }
+  state.lastDay = today;
+  saveState();
+
+  setTimeout(()=>{
+    const splash = document.getElementById('splash');
+    splash.style.opacity='0';
+    setTimeout(()=>{
+      splash.style.display='none';
+      if(!state.name) {
+        document.getElementById('setupScreen').classList.add('open');
+        selectPhase(state.currentPhase||1);
+      } else {
+        document.getElementById('app').style.display='block';
+        renderAll();
+      }
+    },600);
+  },1800);
+});
+
+document.getElementById('setupScreen').addEventListener('click', e=>{
+  if(e.target===document.getElementById('setupScreen')){
+    if(state.name) {
+      document.getElementById('setupScreen').classList.remove('open');
+      document.getElementById('app').style.display='block';
+      renderAll();
+    }
+  }
+});
+// If setup finishes
+function setupFinish() {
+  state.currentPhase = selectedPhase;
+  state.programStart = new Date().toDateString();
+  document.getElementById('setupScreen').classList.remove('open');
+  document.getElementById('app').style.display='block';
+  saveState(); renderAll(); showToast('¡Bienvenida al programa! 🌿');
+}
+</script>
+</body>
+</html>
